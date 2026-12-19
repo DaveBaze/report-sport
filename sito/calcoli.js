@@ -442,10 +442,35 @@
     }
   });
 
+  // Recupero: carico della corsa con il TRIMP di Banister (minuti x quota di battito di riserva x 0,64 x e^(1,92 x quota)),
+  // poi ore di recupero = TRIMP x 0,4, tra 12 e 96 ore, arrotondate a 6. Senza cardio: TRIMP = minuti x 1,5.
+  const trimp = (r, rip, max) => {
+    if (!r.fc_media || !max || max <= rip) return +r.minuti * 1.5;
+    const q = Math.min(1, Math.max(0, (r.fc_media - rip) / (max - rip)));
+    return +r.minuti * q * 0.64 * Math.exp(1.92 * q);
+  };
+  const oreRecupero = (r, rip, max) => Math.round(Math.min(96, Math.max(12, trimp(r, rip, max) * 0.4)) / 6) * 6;
+  const giorniTra = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
+  const fcStima = (stima) => ({rip: stima.length ? stima[0].fc_riposo : FC_RIPOSO_IPOTESI, max: stima.length ? stima[0].fc_max : 198});
+
+  dash.calc('recupero', {
+    inputs: ['attivita', 'stima'],
+    title: 'Recupero dopo l\'ultima corsa',
+    description: 'Ore di recupero stimate dopo l\'ultima corsa (TRIMP di Banister x 0,4, tra 12 e 96 ore) e giorno da cui sei di nuovo pronto per una corsa impegnativa.',
+    fn: (attivita, stima) => {
+      const corse = attivita.filter(isRun).sort((a, b) => d3.ascending(a.data, b.data));
+      if (!corse.length) return [];
+      const {rip, max} = fcStima(stima), u = corse[corse.length - 1], ore = oreRecupero(u, rip, max);
+      const pronto = new Date(pd(u.data).getTime() + Math.ceil(ore / 24) * 864e5);
+      return [{data: u.data, km: u.km, trimp: Math.round(trimp(u, rip, max)), ore, pronto: d3.timeFormat('%Y-%m-%d')(pronto),
+        stato: pronto <= oggi() ? 'recuperato, puoi correre forte' : 'ancora in recupero: oggi solo corsa facile o riposo'}];
+    }
+  });
+
   dash.calc('cuore_ultime', {
     inputs: ['attivita', 'battiti', 'stima'],
     title: 'Le ultime 5 corse con cardio, commentate',
-    description: 'Per ogni corsa: efficienza (metri al minuto diviso battito medio) rispetto alla tua media, alle 4 corse con cardio prima e a quella attesa per i km corsi nelle 4 settimane prima (retta stimata su tutta la tua storia), con la quota di tempo in Z2 e sopra Z2.',
+    description: 'Per ogni corsa: efficienza (metri al minuto diviso battito medio) rispetto alla tua media, alle 4 corse con cardio prima e a quella attesa per i km corsi nelle 4 settimane prima (retta stimata su tutta la tua storia), con la quota di tempo in Z2 e sopra Z2, i giorni di riposo dalla corsa prima confrontati con le ore di recupero che quella richiedeva (TRIMP x 0,4) e le ore di recupero stimate dopo questa corsa.',
     fn: (attivita, battiti, stima) => {
       const corse = attivita.filter(isRun).sort((a, b) => d3.ascending(a.data, b.data));
       const conEf = corse.filter((r) => ef(r) != null);
@@ -454,7 +479,7 @@
       const km28 = (r) => d3.sum(corse.filter((x) => x.data < r.data && (pd(r.data) - pd(x.data)) / 864e5 <= 28), (x) => +x.km);
       const pts = conEf.map((r) => [km28(r), ef(r)]), mx = d3.mean(pts, (p) => p[0]), my = d3.mean(pts, (p) => p[1]);
       const b = d3.sum(pts, (p) => (p[0] - mx) * (p[1] - my)) / (d3.sum(pts, (p) => (p[0] - mx) ** 2) || 1), a = my - b * mx;
-      const max = stima.length ? stima[0].fc_max : 198;
+      const max = stima.length ? stima[0].fc_max : 198, fcRip = fcStima(stima).rip;
       const facile = stima.length ? tempoPer(stima[0].vo2max, MEZZA) / (MEZZA / 1000) + 0.25 : 5.6;
       const zone = (id) => {
         const rr = battiti.filter((x) => x.id === id), tot = d3.sum(rr, (x) => x.minuti);
@@ -470,7 +495,16 @@
         if (vsPrec != null) parti.push(vsPrec >= 3 ? 'in crescita rispetto alle corse prima' : vsPrec <= -3 ? 'in calo rispetto alle corse prima' : 'stabile rispetto alle corse prima');
         if (z && z.sopra >= 50 && passo > facile) parti.push(z.sopra + '% del tempo sopra Z2 a ritmo da fondo: rallenta per restare in Z2');
         else if (z && z.z2 >= 50) parti.push('corsa facile fatta bene, in Z2');
+        const j = corse.indexOf(r), pr = j > 0 ? corse[j - 1] : null;
+        const riposo = pr ? giorniTra(pr.data, r.data) : null, serviva = pr ? oreRecupero(pr, fcRip, max) : null;
+        const rec = pr ? (riposo * 24 >= serviva ? 'ok' : riposo * 24 >= 0.75 * serviva ? 'quasi' : 'poco') : null;
+        if (rec === 'poco') parti.push('poco riposo dalla corsa prima (' + riposo + ' g, ne servivano circa ' + serviva + ' h)' + (vsPrec != null && vsPrec <= -3 ? ': il calo può venire da lì' : ''));
+        else if (rec === 'quasi') parti.push('riposo al limite dalla corsa prima (' + riposo + ' g su circa ' + serviva + ' h)');
+        else if (riposo != null && riposo >= 14) parti.push(riposo + ' giorni senza correre prima: più che recuperato, ma lunghe pause fanno perdere forma');
+        const altri = pr ? attivita.filter((x) => !isRun(x) && x.data >= pr.data && x.data < r.data && giorniTra(x.data, r.data) <= 1) : [];
+        if (altri.length) parti.push('il giorno prima: ' + altri.map((x) => x.sport).join(', '));
         return {id: r.id, data: r.data, km: r.km, passo_txt: passoTxt(passo), fc_media: r.fc_media, ef: r3(e),
+          riposo_g: riposo, serviva_h: serviva, recupero: rec, recupero_dopo_h: oreRecupero(r, fcRip, max),
           vs_media: Math.round((e / my - 1) * 100), vs_prec: vsPrec, km28: r1(k), atteso: r3(att), vs_atteso: vsAtt,
           z2_pct: z ? z.z2 : null, sopra_z2_pct: z ? z.sopra : null, commento: parti.join('; ') + '.'};
       });
