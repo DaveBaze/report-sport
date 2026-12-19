@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Report corsa</title>
+<style>
+:root{color-scheme:light;--color-fg:#191919;--color-fg-muted:#666;--color-bg:#f4f4f2;--color-panel:#fff;--color-border-line:#e4e4e2;--color-ok:#0a8f1f;--color-warn:#d99a00;--color-bad:#d23b3c;
+--font-anthropic-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif;
+--cds-font-size-caption:12px;--cds-font-size-body:14px;--cds-font-size-heading:16px;--cds-font-size-title:28px;--cds-font-weight-medium:600;
+--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:20px;--cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:18px;--cds-pad-xl:32px;--cds-radius:10px;
+--cds-text-secondary:#666;--cds-chart-grid:#ececea;--cds-chart-axis:#c4c4c2;--cds-chart-muted:#d2d2d0;--cds-chart-reference:#8a8a88;
+--cds-surface-popover:#fff;--cds-border:#ddd;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.12)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--color-fg:#efefef;--color-fg-muted:#9c9c9c;--color-bg:#111;--color-panel:#1b1b1b;--color-border-line:#2e2e2e;--color-ok:#3cc24f;--color-warn:#e2a92a;--color-bad:#ec6263;
+--cds-text-secondary:#9c9c9c;--cds-chart-grid:#2a2a2a;--cds-chart-axis:#474747;--cds-chart-muted:#4a4a4a;--cds-chart-reference:#8a8a8a;--cds-surface-popover:#222;--cds-border:#333}}
+html,body{margin:0;background:var(--color-bg)}
+.dash-skeleton{background:linear-gradient(90deg,var(--color-bg),var(--color-border-line),var(--color-bg));background-size:200% 100%;border-radius:var(--cds-radius);animation:sk 1.4s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.sb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--color-bg);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.sb[hidden]{display:none}
+.sb-box{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:28px;width:min(360px,88vw);display:flex;flex-direction:column;gap:12px}
+.sb-box h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:28px;margin:0}
+.sb-box p{margin:0;color:var(--color-fg-muted);font-size:14px;line-height:1.5}
+.sb-box input[type=password]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-panel);color:var(--color-fg)}
+.sb-box label{font-size:13px;color:var(--color-fg-muted);display:flex;gap:6px;align-items:center}
+.sb-box button{font:inherit;font-size:15px;padding:10px;border:0;border-radius:8px;background:var(--color-fg);color:var(--color-panel);cursor:pointer}
+.sb-box .err{color:var(--color-bad);min-height:1.2em}
+.sr-esci{width:auto;padding:0 12px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="sb" id="sblocco">
+  <form class="sb-box" id="form-sblocco">
+    <h1>Report corsa</h1>
+    <p>I dati sono criptati. Inserisci la password per aprirli: resta in questo browser e non viene inviata a nessuno.</p>
+    <input type="password" id="password" autocomplete="current-password" aria-label="Password" placeholder="Password">
+    <label><input type="checkbox" id="ricorda"> Ricorda su questo dispositivo</label>
+    <button type="submit">Apri</button>
+    <p class="err" id="errore-sblocco" role="alert"></p>
+  </form>
+</div>
+<div id="dash-root">
+<style>
+#dash-root{--dash-gutter:0}
+.sr{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:flex;flex-direction:column}
+.sr p{margin:0}
+.sr h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:calc(var(--cds-font-size-title) * 1.5);line-height:1.05;margin:0}
+.sr h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.sr h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0}
+.sr [hidden]{display:none}
+.sr-wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 var(--cds-pad-lg);box-sizing:border-box}
+/* barra di navigazione */
+.sr-nav{position:sticky;top:0;z-index:5;background:var(--color-panel);border-bottom:1px solid var(--color-border-line)}
+.sr-nav .sr-wrap{display:flex;align-items:center;gap:var(--cds-gap-md);min-height:52px;flex-wrap:wrap}
+.sr-brand{display:flex;align-items:center;gap:8px;font-weight:var(--cds-font-weight-medium);margin-right:auto;white-space:nowrap}
+.sr-brand i{width:10px;height:10px;border-radius:50%;background:var(--sr-c-corsa);display:inline-block}
+.sr-links{display:flex;gap:2px;flex-wrap:wrap}
+.sr-links button{appearance:none;border:0;background:none;font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg-muted);padding:6px 10px;border-radius:var(--cds-radius);cursor:pointer}
+.sr-links button:hover{background:var(--color-bg)}
+.sr-links button[aria-current="true"]{color:var(--color-fg);background:var(--color-bg);font-weight:var(--cds-font-weight-medium)}
+/* testata */
+.sr-hero{padding:var(--cds-pad-xl) 0 var(--cds-pad-lg);border-bottom:1px solid var(--color-border-line);background:var(--color-panel)}
+.sr-hero .sr-wrap{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.sr-top{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--cds-gap-lg);flex-wrap:wrap}
+.sr-top>div:first-child{display:flex;flex-direction:column;gap:8px;flex:1 1 420px;min-width:0}
+.sr-eyebrow{font-size:var(--cds-font-size-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--color-fg-muted)}
+.sr-conto{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.sr-conto-v{font-family:var(--font-anthropic-serif);font-size:calc(var(--cds-font-size-title) * 1.5);line-height:1;color:var(--sr-c-corsa)}
+.sr-chips-stato{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sr-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-border-line);border-radius:999px;padding:3px 12px 3px 10px;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);background:var(--color-panel)}
+.sr-dot{width:8px;height:8px;border-radius:50%;background:var(--color-border-line);flex:none}
+.sr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--cds-gap-md)}
+.sr-stat{display:flex;flex-direction:column;gap:2px;padding-left:var(--cds-pad-md);border-left:3px solid var(--color-border-line)}
+.sr-stat.corsa{border-left-color:var(--sr-c-corsa)}
+.sr-stat .v{font-family:var(--font-anthropic-serif);font-size:var(--cds-font-size-title);line-height:1.1;white-space:nowrap}
+.sr-stat .u,.sr-quad .u,.sr-strip .u{font-family:var(--font-anthropic-sans);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.sr-tag{display:inline-flex;align-items:center;gap:5px;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);border-radius:999px;padding:2px 9px;background:var(--color-bg);color:var(--color-fg-muted);white-space:nowrap}
+.sr-tag.corsa{color:var(--sr-c-corsa)}
+.sr-tag.tutti{color:var(--color-fg)}
+/* sezioni */
+.sr-sez{padding:var(--cds-pad-xl) 0;scroll-margin-top:56px}
+.sr-sez+.sr-sez{border-top:1px solid var(--color-border-line)}
+.sr-sez .sr-wrap{display:flex;flex-direction:column;gap:var(--cds-gap-md)}
+.sr-sez-head{display:flex;align-items:baseline;gap:var(--cds-gap-md);flex-wrap:wrap}
+.sr-sez-head h2{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title)}
+.sr-num{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.sr-lead{font-size:var(--cds-font-size-body);line-height:1.55;max-width:52em}
+.sr-lead b{font-weight:var(--cds-font-weight-medium)}
+.sr-cap{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);line-height:1.45}
+.sr-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md) var(--cds-pad-lg);display:flex;flex-direction:column;gap:var(--cds-gap-sm);min-width:0}
+.sr-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:var(--cds-gap-md);align-items:start}
+.sr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--cds-gap-md);flex-wrap:wrap}
+.sr-head-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sr-seg{display:inline-flex;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden}
+.sr-seg button{appearance:none;border:0;background:none;padding:6px 12px;font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);cursor:pointer}
+.sr-seg button+button{border-left:1px solid var(--color-border-line)}
+.sr-seg button[aria-pressed="true"]{background:var(--color-fg);color:var(--color-panel);font-weight:var(--cds-font-weight-medium)}
+.sr-controlli{display:flex;gap:var(--cds-gap-sm);flex-wrap:wrap}
+.sr-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sr-chip{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-border-line);background:none;border-radius:999px;padding:3px 10px;font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg);cursor:pointer}
+.sr-chip[aria-pressed="false"]{color:var(--color-fg-muted);opacity:.6}
+.sr-chip i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.sr-legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);align-items:center}
+.sr-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.sr-chart{position:relative;min-height:260px}
+.sr-chart.short{min-height:220px}
+.sr-chart svg text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
+.sr-chart .grid line{stroke:var(--cds-chart-grid)}
+.sr-chart .axis{stroke:var(--cds-chart-axis)}
+.sr-chart .ref{stroke:var(--cds-chart-reference);stroke-dasharray:4 4}
+.sr-chart .cross{stroke:var(--cds-chart-axis)}
+.sr-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 10px;font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:2}
+.sr-tip-h{font-weight:var(--cds-font-weight-medium);color:var(--color-fg);margin-bottom:2px}
+.sr-tip-l{color:var(--cds-text-secondary);display:flex;align-items:center;gap:6px}
+.sr-tip-l i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.sr-strip{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:var(--cds-gap-sm) var(--cds-gap-lg)}
+.sr-strip-big{font-family:var(--font-anthropic-serif);font-size:var(--cds-font-size-title);line-height:1.1}
+.sr-strip-v b{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-heading)}
+.sr-strip-sep{width:1px;align-self:stretch;background:var(--color-border-line)}
+.sr-big{font-family:var(--font-anthropic-serif);font-weight:400;font-size:calc(var(--cds-font-size-title) * 1.3);line-height:1.1}
+.sr-trio,.sr-quad{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.sr-trio>div,.sr-quad>div{display:flex;flex-direction:column;gap:2px}
+.sr-trio .v,.sr-quad .v{font-family:var(--font-anthropic-serif);font-size:var(--cds-font-size-title);line-height:1.15}
+.sr-steps{margin:0;padding-left:1.2em;line-height:1.6;font-size:var(--cds-font-size-body)}
+.sr-tw{overflow-x:auto}
+.sr table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-body)}
+.sr th{text-align:left;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);padding:6px 12px 6px 0;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.sr td{padding:9px 12px 9px 0;border-bottom:1px solid var(--color-border-line);vertical-align:top;line-height:1.45}
+.sr td.n,.sr th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr td.d{white-space:nowrap;color:var(--color-fg-muted)}
+.sr td.c{min-width:16em}
+.sr tr:last-child td{border-bottom:0}
+.sr .sev{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:var(--cds-font-weight-medium)}
+.sr .muted{color:var(--color-fg-muted)}
+.sr .pos{color:var(--color-ok)}
+.sr .neg{color:var(--color-bad)}
+.sr details summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.sr details ul{margin:var(--cds-gap-sm) 0 0;padding-left:1.2em;line-height:1.6}
+.sr a{color:inherit}
+.sr-err{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);padding:var(--cds-pad-md) 0}
+.sr-now{border-left:3px solid var(--sr-c-corsa);padding:2px 0 2px var(--cds-pad-md);display:flex;flex-direction:column;gap:2px}
+.sr tr.ora td{font-weight:var(--cds-font-weight-medium);background:var(--color-bg)}
+.sr tr.passata td{color:var(--color-fg-muted)}
+.sr-form{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:flex-end}
+.sr-form label{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.sr-form input{font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:6px 8px;width:9.5em}
+.sr-form button{font:inherit;font-size:var(--cds-font-size-body);background:var(--color-fg);color:var(--color-panel);border:0;border-radius:var(--cds-radius);padding:7px 16px;cursor:pointer}
+.sr-dettaglio{border-top:1px solid var(--color-border-line);padding-top:var(--cds-pad-md);display:flex;flex-direction:column;gap:var(--cds-gap-sm)}
+.sr-chiudi{appearance:none;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);border-radius:var(--cds-radius);width:30px;height:30px;font-size:18px;line-height:1;cursor:pointer}
+.sr-foot{padding:var(--cds-pad-lg) 0 var(--cds-pad-xl);border-top:1px solid var(--color-border-line)}
+@media (max-width:620px){.sr-conto{align-items:flex-start;text-align:left}.sr-links button{padding:6px 7px}}
+@media print{.sr-nav{display:none}.sr-sez{break-before:page}}
+</style>
+
+<div class="sr">
+  <nav class="sr-nav" aria-label="Sezioni">
+    <div class="sr-wrap">
+      <span class="sr-brand"><i></i>Corsa · Ginevra 2027</span>
+      <div class="sr-links">
+        <button type="button" data-vai="panoramica">Panoramica</button>
+        <button type="button" data-vai="forma-oggi">Forma</button>
+        <button type="button" data-vai="piano">Piano</button>
+        <button type="button" data-vai="cuore">Cuore</button>
+        <button type="button" data-vai="controlli">Da controllare</button>
+        <button type="button" data-vai="storico">Storico</button>
+      </div>
+    </div>
+  </nav>
+
+  <header class="sr-hero" id="intro">
+    <div class="sr-wrap">
+      <div class="sr-top">
+        <div>
+          <span class="sr-eyebrow">Report personale di corsa · dati Strava e Garmin fino al <span data-draw="k" data-fmt="data" data-source="kpi" data-field="ultima_data" data-row="0">—</span></span>
+          <h1>Verso la mezza di Ginevra</h1>
+          <div class="sr-chips-stato">
+            <span class="sr-pill"><span class="sr-dot" data-draw="stato-dot" data-source="forma" data-field="pct" data-row="0"></span><span data-draw="stato-nome">—</span></span>
+            <span class="sr-pill">Obiettivo <b data-draw="obiettivo" data-cosa="passo">—</b>/km · <b data-draw="obiettivo" data-cosa="tempo">—</b></span>
+            <span class="sr-pill">Ultime 12 sett.: <b data-draw="f" data-fmt="n1" data-source="forma" data-field="ora_km_sett" data-row="0">—</b>&nbsp;km/sett., il <b data-draw="f" data-fmt="n0" data-source="forma" data-field="pct" data-row="0">—</b>% del tuo top</span>
+          </div>
+        </div>
+        <div class="sr-conto"><span class="sr-conto-v" data-draw="conto">—</span><span class="sr-cap">alla gara · <span data-draw="obiettivo" data-cosa="data">—</span></span></div>
+      </div>
+      <div class="sr-stats" id="kpi">
+        <div class="sr-stat corsa" id="kpi-settimana" data-embeddable><span class="sr-cap">Km di corsa questa settimana</span><span class="v"><span data-draw="w" data-fmt="n1" data-source="settimana_kpi" data-field="corsa_km" data-row="0">—</span> <span class="u">/ <span data-draw="w" data-fmt="n0" data-source="settimana_kpi" data-field="piano_km" data-row="0">—</span> del piano</span></span><span class="sr-cap">Settimana scorsa <span data-draw="w" data-fmt="n1" data-source="settimana_kpi" data-field="scorsa_corsa_km" data-row="0">—</span> km · tempo <span data-draw="w" data-fmt="txt" data-source="settimana_kpi" data-field="tempo_txt" data-row="0">—</span></span></div>
+        <div class="sr-stat corsa" id="kpi-mezza" data-embeddable><span class="sr-cap">Mezza maratona stimata oggi</span><span class="v" data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_txt" data-row="0">—</span><span class="sr-cap"><span data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_passo" data-row="0">—</span>/km · obiettivo <span data-draw="obiettivo" data-cosa="tempo">—</span></span></div>
+        <div class="sr-stat corsa" id="kpi-vo2" data-embeddable><span class="sr-cap">VO2max stimato</span><span class="v" data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</span><span class="sr-cap">Per l'obiettivo serve <span data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_obiettivo" data-row="0">—</span></span></div>
+        <div class="sr-stat corsa" id="kpi-cuore" data-embeddable><span class="sr-cap">Efficienza del cuore, ultime 4 corse</span><span class="v" data-draw="c" data-fmt="n2" data-source="cuore" data-field="ora_ef" data-row="0">—</span><span class="sr-cap">Il tuo massimo <span data-draw="c" data-fmt="n2" data-source="cuore" data-field="top_ef" data-row="0">—</span></span></div>
+        <div class="sr-stat" id="kpi-riposo" data-embeddable><span class="sr-cap">Battito a riposo</span><span class="v"><span data-draw="s" data-fmt="n0" data-source="stima" data-field="fc_riposo" data-row="0">—</span> <span class="u">bpm</span></span><span class="sr-cap" data-draw="s" data-fmt="fonte-riposo" data-source="stima" data-field="fc_riposo_data" data-row="0">—</span></div>
+      </div>
+      <p class="sr-cap">Tutti i numeri sono di <span class="sr-tag corsa">corsa</span>, tranne dove c'è l'etichetta <span class="sr-tag tutti">tutti gli sport</span>.</p>
+    </div>
+  </header>
+
+  <section class="sr-sez" id="panoramica">
+    <div class="sr-wrap">
+      <div class="sr-sez-head"><span class="sr-num">01</span><h2>Panoramica</h2></div>
+
+      <div class="sr-card sr-strip" id="dal-piano" data-embeddable>
+        <span class="sr-tag corsa">corsa</span>
+        <span class="sr-eyebrow">Dall'inizio del piano</span>
+        <span class="sr-strip-big"><span data-draw="p" data-fmt="n1" data-source="dal_piano" data-field="corsa_km" data-row="0">—</span> <span class="u">km</span></span>
+        <span class="sr-strip-sep"></span>
+        <span class="sr-strip-v"><b data-draw="p" data-fmt="n0" data-source="dal_piano" data-field="corse" data-row="0">—</b> <span class="u">corse</span></span>
+        <span class="sr-strip-v"><b data-draw="p" data-fmt="txt" data-source="dal_piano" data-field="tempo_txt" data-row="0">—</b> <span class="u">in movimento</span></span>
+        <span class="sr-strip-v"><b data-draw="p" data-fmt="txt" data-source="dal_piano" data-field="passo_txt" data-row="0">—</b> <span class="u">/km di media</span></span>
+        <span class="sr-strip-v"><b data-draw="p" data-fmt="n1" data-source="dal_piano" data-field="lungo" data-row="0">—</b> <span class="u">km la più lunga</span></span>
+        <span class="sr-cap">dal <span data-draw="p" data-fmt="data" data-source="dal_piano" data-field="dal" data-row="0">—</span></span>
+      </div>
+
+      <div class="sr-grid2">
+        <div class="sr-card" id="giorni-card" data-embeddable>
+          <div class="sr-head-t"><h2>Questa settimana e la scorsa</h2><span class="sr-tag corsa">corsa</span></div>
+          <div class="sr-legend"><span><i style="background:var(--sr-c-corsa)"></i>Questa settimana</span><span><i style="background:var(--cds-chart-muted)"></i>Settimana scorsa</span></div>
+          <div class="sr-chart short dash-skeleton" data-draw="ch-giorni" data-source="giorni"></div>
+        </div>
+        <div class="sr-card" id="zone-card" data-embeddable>
+          <div class="sr-head">
+            <div class="sr-head-t"><h2>Zone cardio a settimana</h2><span class="sr-tag corsa">corsa</span></div>
+            <div class="sr-seg sr-finestra" role="group" aria-label="Settimane da vedere">
+              <button type="button" data-finestra="12" aria-pressed="true">12 sett.</button>
+              <button type="button" data-finestra="26" aria-pressed="false">26</button>
+              <button type="button" data-finestra="52" aria-pressed="false">52</button>
+            </div>
+          </div>
+          <div class="sr-legend" data-draw="legenda-zone" data-source="zone_limiti"></div>
+          <div class="sr-chart short dash-skeleton" data-draw="ch-zone" data-source="zone"></div>
+          <p class="sr-cap">Minuti per zona. Il fondo va fatto in Z2; Z4 e Z5 sono le sedute di qualità.</p>
+        </div>
+      </div>
+
+      <div class="sr-card" id="sport-card" data-embeddable>
+        <div class="sr-head">
+          <div class="sr-head-t"><h2>Tempo a settimana per sport</h2><span class="sr-tag tutti">tutti gli sport</span></div>
+          <div class="sr-seg sr-finestra" role="group" aria-label="Settimane da vedere">
+            <button type="button" data-finestra="12" aria-pressed="true">12 sett.</button>
+            <button type="button" data-finestra="26" aria-pressed="false">26</button>
+            <button type="button" data-finestra="52" aria-pressed="false">52</button>
+          </div>
+        </div>
+        <div class="sr-legend"><span><i style="background:var(--sr-c-corsa)"></i>Corsa</span><span><i style="background:var(--sr-c-bici)"></i>Bici</span><span><i style="background:var(--sr-c-nuoto)"></i>Nuoto</span><span><i style="background:var(--sr-c-altro)"></i>Altro</span></div>
+        <div class="sr-chart short dash-skeleton" data-draw="ch-sport" data-source="sport_settimane"></div>
+      </div>
+
+      <div class="sr-card" id="confronto-card" data-embeddable>
+        <div class="sr-head">
+          <div>
+            <div class="sr-head-t"><h2>Anno contro anno</h2><span class="sr-tag corsa">corsa</span></div>
+            <p class="sr-cap">Una linea per anno. Clicca su un punto per vedere le corse di quella settimana o di quel mese.</p>
+          </div>
+          <div class="sr-controlli">
+            <div class="sr-seg" role="group" aria-label="Cosa contare">
+              <button type="button" data-misura="km" aria-pressed="true">Km</button>
+              <button type="button" data-misura="n" aria-pressed="false">N. corse</button>
+            </div>
+            <div class="sr-seg" role="group" aria-label="Raggruppa per">
+              <button type="button" data-modo="settimana" aria-pressed="true">Settimane</button>
+              <button type="button" data-modo="mese" aria-pressed="false">Mesi</button>
+              <button type="button" data-modo="cumulato" aria-pressed="false">Progressivo</button>
+            </div>
+          </div>
+        </div>
+        <div class="sr-chips" data-draw="chips-anni" data-source="confronto"></div>
+        <div class="sr-chart dash-skeleton" data-draw="ch-confronto" data-source="confronto"></div>
+        <div class="sr-dettaglio" id="dettaglio-periodo" style="display:none">
+          <div class="sr-head">
+            <div>
+              <h3 data-draw="dettaglio-titolo">—</h3>
+              <p class="sr-cap" data-draw="dettaglio-totali" data-source="corse_tab">—</p>
+            </div>
+            <button type="button" class="sr-chiudi" id="chiudi-dettaglio" aria-label="Chiudi il dettaglio">×</button>
+          </div>
+          <div class="sr-tw">
+            <table data-source="corse_tab" data-row-key="id">
+              <thead><tr><th data-field="data">Data</th><th data-field="nome">Corsa</th><th class="n" data-field="km">Km</th><th class="n" data-field="tempo_txt">Tempo</th><th class="n" data-field="passo_txt">Passo</th><th class="n" data-field="fc_media">FC media</th><th class="n" data-field="fc_max">FC max</th><th class="n" data-field="dislivello_m">Disl. m</th><th class="n" data-field="cadenza_spm">Cadenza</th><th class="n" data-field="soste_min">Soste min</th></tr></thead>
+              <tbody data-draw="t-dettaglio"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sr-sez" id="forma-oggi">
+    <div class="sr-wrap">
+      <div class="sr-sez-head"><span class="sr-num">02</span><h2>Forma e previsioni</h2><span class="sr-tag corsa">corsa</span></div>
+      <div class="sr-card" id="stima-card" data-embeddable>
+        <div class="sr-quad">
+          <div><span class="sr-cap">VO2max stimato</span><span class="v" data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</span><span class="sr-cap">orologio: <span data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_orologio" data-row="0">—</span></span></div>
+          <div><span class="sr-cap">Battito a riposo</span><span class="v"><span data-draw="s" data-fmt="n0" data-source="stima" data-field="fc_riposo" data-row="0">—</span> <span class="u">bpm</span></span><span class="sr-cap" data-draw="s" data-fmt="fonte-riposo" data-source="stima" data-field="fc_riposo_data" data-row="0">—</span></div>
+          <div><span class="sr-cap">Mezza maratona</span><span class="v" data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_txt" data-row="0">—</span><span class="sr-cap"><span data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_passo" data-row="0">—</span>/km</span></div>
+          <div><span class="sr-cap">Maratona</span><span class="v" data-draw="s" data-fmt="txt" data-source="stima" data-field="maratona_txt" data-row="0">—</span><span class="sr-cap"><span data-draw="s" data-fmt="txt" data-source="stima" data-field="maratona_passo" data-row="0">—</span>/km, con allenamento da maratona</span></div>
+        </div>
+        <p class="sr-cap">Dalle ultime <span data-draw="s" data-fmt="n0" data-source="stima" data-field="corse_usate" data-row="0">—</span> corse con cardio (<span data-draw="s" data-fmt="data" data-source="stima" data-field="dal" data-row="0">—</span> – <span data-draw="s" data-fmt="data" data-source="stima" data-field="al" data-row="0">—</span>), battito massimo <span data-draw="s" data-fmt="n0" data-source="stima" data-field="fc_max" data-row="0">—</span> bpm (<span data-draw="s" data-fmt="txt" data-source="stima" data-field="fc_max_fonte" data-row="0">—</span>).</p>
+      </div>
+      <div class="sr-grid2">
+        <div class="sr-card" id="obiettivo-card" data-embeddable>
+          <h2>Quanto manca per <span data-draw="obiettivo" data-cosa="passo">—</span>/km</h2>
+          <p class="sr-lead">Serve un VO2max di circa <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_obiettivo" data-row="0">—</b>, oggi sei a <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</b>: mancano <b data-draw="s" data-fmt="n1" data-source="stima" data-field="manca" data-row="0">—</b> punti. Nella tua mezza migliore (<span data-draw="s" data-fmt="data" data-source="stima" data-field="mezza_migliore_data" data-row="0">—</span>, <span data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_migliore_passo" data-row="0">—</span>/km) eri a <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_mezza_migliore" data-row="0">—</b>.</p>
+          <div class="sr-tw">
+            <table data-source="ritmi" data-row-key="zona">
+              <thead><tr><th data-field="zona">Ritmo</th><th class="n" data-field="oggi">Oggi /km</th><th class="n" data-field="obiettivo">Obiettivo /km</th><th data-field="uso">A cosa serve</th></tr></thead>
+              <tbody data-draw="t-ritmi"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="sr-card" id="misure-card" data-embeddable>
+          <h2>Le tue misure</h2>
+          <p class="sr-cap">Battito a riposo, peso e VO2max dell'orologio non sono nei dati Garmin: inseriscili qui. Restano salvati solo in questo browser.</p>
+          <form class="sr-form" id="form-misure">
+            <label>Data<input type="date" name="data" required></label>
+            <label>Battito a riposo<input type="number" name="fc_riposo" min="30" max="110" step="1"></label>
+            <label>Peso (kg)<input type="number" name="peso" min="30" max="200" step="0.1"></label>
+            <label>VO2max orologio<input type="number" name="vo2max_orologio" min="20" max="90" step="0.1"></label>
+            <label>Battito massimo<input type="number" name="fc_max" min="140" max="230" step="1"></label>
+            <button type="submit">Salva</button>
+          </form>
+          <p class="sr-cap" id="misure-ok" hidden>Misura salvata.</p>
+          <p class="sr-cap" id="misure-ko" hidden>Non è stato possibile salvare la misura.</p>
+          <div class="sr-tw">
+            <table data-source="misure" data-row-key="id">
+              <thead><tr><th data-field="data">Data</th><th class="n" data-field="fc_riposo">Riposo</th><th class="n" data-field="peso">Peso</th><th class="n" data-field="vo2max_orologio">VO2max</th><th class="n" data-field="fc_max">Max</th></tr></thead>
+              <tbody data-draw="t-misure"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sr-sez" id="piano">
+    <div class="sr-wrap">
+      <div class="sr-sez-head"><span class="sr-num">03</span><h2>Piano mezza di Ginevra</h2><span class="sr-tag corsa">corsa</span></div>
+      <div class="sr-card" id="piano-card" data-embeddable>
+        <div class="sr-head">
+          <div class="sr-now">
+            <span class="sr-cap">Questa settimana, dal <span data-draw="g" data-fmt="data" data-source="piano_info" data-field="ora_settimana" data-row="0">—</span> · fatti <span data-draw="g" data-fmt="n1" data-source="piano_info" data-field="ora_fatto" data-row="0">—</span> km</span>
+            <p class="sr-lead"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_km" data-row="0">—</b> km in <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_uscite" data-row="0">—</b> uscite, la più lunga di <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_lungo" data-row="0">—</b> km. <span data-draw="g" data-fmt="txt" data-source="piano_info" data-field="ora_chiave" data-row="0">—</span>.</p>
+          </div>
+          <span class="sr-pill"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="settimane_mancanti" data-row="0">—</b>&nbsp;settimane alla gara</span>
+        </div>
+        <div class="sr-tw">
+          <table data-source="piano" data-row-key="settimana">
+            <thead><tr><th data-field="n">#</th><th data-field="settimana">Dal</th><th data-field="fase">Fase</th><th class="n" data-field="km">Km</th><th class="n" data-field="uscite">Uscite</th><th class="n" data-field="lungo">Lungo</th><th data-field="chiave">Seduta chiave</th><th class="n" data-field="fatto">Fatti</th></tr></thead>
+            <tbody data-draw="t-piano"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sr-card" id="regole-card">
+        <h2>Le regole del piano</h2>
+        <ul class="sr-steps">
+          <li>Circa l'80% dei km al ritmo facile, in Z2: devi poter parlare. Una sola seduta di qualità a settimana, due nelle ultime settimane.</li>
+          <li>Mai più del 10% di km in più rispetto alla settimana prima. Ogni quarta settimana si scarica.</li>
+          <li>Settimane 8 e 16: test di 5 km e 10 km a tutta, che aggiornano stime e ritmi.</li>
+          <li>Se un dolore peggiora correndo, o due corse di fila hanno il battito alto per la velocità, fai una settimana facile.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sr-sez" id="cuore">
+    <div class="sr-wrap">
+      <div class="sr-sez-head"><span class="sr-num">04</span><h2>Cuore e ritorno in forma</h2><span class="sr-tag corsa">corsa</span></div>
+      <div class="sr-card" id="ultime-cuore-card" data-embeddable>
+        <div class="sr-head">
+          <h2>Le ultime corse, commentate</h2>
+          <span class="sr-pill">Tendenza: <b data-draw="cs" data-fmt="txt" data-source="cuore_sintesi" data-field="tendenza" data-row="0">—</b></span>
+        </div>
+        <p class="sr-cap">Efficienza = metri al minuto diviso battito medio: più è alta, meglio è. "Attesa" è quella che di solito hai con i km corsi nelle 4 settimane prima. In media le ultime 5 sono <b data-draw="cs" data-fmt="pct" data-source="cuore_sintesi" data-field="vs_media" data-row="0">—</b>% rispetto alla tua media e <b data-draw="cs" data-fmt="pct" data-source="cuore_sintesi" data-field="vs_atteso" data-row="0">—</b>% rispetto all'attesa.</p>
+        <div class="sr-tw">
+          <table data-source="cuore_ultime" data-row-key="id">
+            <thead><tr><th data-field="data">Data</th><th class="n" data-field="km">Km</th><th class="n" data-field="passo_txt">Passo</th><th class="n" data-field="fc_media">FC</th><th class="n" data-field="ef">Efficienza</th><th class="n" data-field="vs_media">vs media</th><th class="n" data-field="vs_prec">vs 4 prima</th><th class="n" data-field="km28">Km 4 sett.</th><th class="n" data-field="vs_atteso">vs attesa</th><th class="n" data-field="sopra_z2_pct">Sopra Z2</th><th data-field="commento">Commento</th></tr></thead>
+            <tbody data-draw="t-cuore-ultime"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sr-grid2">
+        <div class="sr-card" id="cuore-card" data-embeddable>
+          <h2>Efficienza nel tempo</h2>
+          <div class="sr-trio">
+            <div><span class="sr-cap">Momento migliore</span><span class="v" data-draw="c" data-fmt="mese" data-source="cuore" data-field="top_data" data-row="0">—</span><span class="sr-cap">efficienza <span data-draw="c" data-fmt="n2" data-source="cuore" data-field="top_ef" data-row="0">—</span></span></div>
+            <div><span class="sr-cap">Oggi</span><span class="v" data-draw="c" data-fmt="n2" data-source="cuore" data-field="ora_ef" data-row="0">—</span><span class="sr-cap">media 4 corse</span></div>
+            <div><span class="sr-cap">Differenza</span><span class="v"><span data-draw="c" data-fmt="pct" data-source="cuore" data-field="diff_pct" data-row="0">—</span>%</span><span class="sr-cap">dal migliore</span></div>
+          </div>
+          <div class="sr-chart short dash-skeleton" data-draw="ch-cuore" data-source="cuore_corse cuore"></div>
+        </div>
+        <div class="sr-card" id="ritorno-card" data-embeddable>
+          <h2>Quanto ci vuole per tornare in forma</h2>
+          <p><span class="sr-big"><span data-draw="r" data-fmt="n0" data-source="ritorno" data-field="stima_min" data-row="0">—</span>–<span data-draw="r" data-fmt="n0" data-source="ritorno" data-field="stima_max" data-row="0">—</span></span> <span class="sr-cap">settimane di allenamento costante</span></p>
+          <ul class="sr-steps">
+            <li>Il cuore: dopo la pausa che finiva il <span data-draw="r" data-fmt="data" data-source="ritorno" data-field="cuore_inizio" data-row="0">—</span> è tornato al <span data-draw="r" data-fmt="n0" data-source="ritorno" data-field="soglia_pct" data-row="0">—</span>% del massimo in <b data-draw="r" data-fmt="n0" data-source="ritorno" data-field="cuore_settimane" data-row="0">—</b> settimane.</li>
+            <li>I km: dal <span data-draw="r" data-fmt="data" data-source="ritorno" data-field="vol_inizio" data-row="0">—</span> sei tornato a <span data-draw="r" data-fmt="n0" data-source="ritorno" data-field="vol_obiettivo" data-row="0">—</span> km a settimana in <b data-draw="r" data-fmt="n0" data-source="ritorno" data-field="vol_settimane" data-row="0">—</b> settimane.</li>
+            <li>Regola del 10%: da 10 a <span data-draw="f" data-fmt="n1" data-source="forma" data-field="top_km_sett" data-row="0">—</span> km a settimana in <b data-draw="r" data-fmt="n0" data-source="ritorno" data-field="regola_settimane" data-row="0">—</b> settimane.</li>
+          </ul>
+          <p class="sr-cap">Stima dai tuoi dati, non un parere medico.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sr-sez" id="controlli">
+    <div class="sr-wrap">
+      <div class="sr-sez-head"><span class="sr-num">05</span><h2>Da controllare</h2><span class="sr-tag corsa">corsa</span></div>
+      <div class="sr-card" id="controlli-card" data-embeddable>
+        <p class="sr-cap"><b>Attenzione</b>: battito alto per la velocità o salto di carico. <b>Da verificare</b>: probabili errori di GPS o sensore, o tante soste.</p>
+        <div class="sr-tw">
+          <table data-source="segnalazioni" data-row-key="chiave">
+            <thead><tr><th data-field="livello">Livello</th><th data-field="data">Data</th><th data-field="nome">Attività</th><th data-field="problema">Problema</th><th data-field="dettaglio">Dettaglio</th></tr></thead>
+            <tbody data-draw="t-segnalazioni"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sr-sez" id="storico">
+    <div class="sr-wrap">
+      <div class="sr-sez-head"><span class="sr-num">06</span><h2>Record e storico</h2><span class="sr-tag corsa">corsa</span></div>
+      <div class="sr-card" id="record-card" data-embeddable>
+        <h2>Record e traguardi</h2>
+        <div class="sr-tw">
+          <table data-source="record" data-row-key="voce">
+            <thead><tr><th data-field="voce">Voce</th><th data-field="valore">Valore</th><th data-field="quando">Quando</th><th data-field="dettaglio">Dettaglio</th></tr></thead>
+            <tbody data-draw="t-record"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sr-grid2">
+        <div class="sr-card" id="mesi-tab-card" data-embeddable>
+          <h2>Ultimi 12 mesi</h2>
+          <div class="sr-tw">
+            <table data-source="mesi" data-row-key="mese">
+              <thead><tr><th data-field="mese">Mese</th><th class="n" data-field="km">Km</th><th class="n" data-field="corse">Corse</th><th class="n" data-field="passo_txt">Passo</th><th class="n" data-field="fc">FC</th></tr></thead>
+              <tbody data-draw="t-mesi"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="sr-card" id="ultime-card" data-embeddable>
+          <h2>Ultime 10 corse</h2>
+          <div class="sr-tw">
+            <table data-source="ultime" data-row-key="id">
+              <thead><tr><th data-field="data">Data</th><th class="n" data-field="km">Km</th><th class="n" data-field="passo_txt">Passo</th><th class="n" data-field="fc_media">FC</th><th class="n" data-field="cadenza_spm">Cadenza</th></tr></thead>
+              <tbody data-draw="t-ultime"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <details class="sr-card" id="note">
+        <summary>Come sono calcolati i numeri</summary>
+        <ul>
+          <li><b>Corsa</b>: attività di tipo Run più lunghe di 0,5 km. Il passo usa il tempo in movimento.</li>
+          <li><b>Efficienza del cuore</b>: metri al minuto divisi per il battito medio. Esempio: 8 km in 54 minuti sono 149 metri al minuto; con 155 battiti fa 0,96.</li>
+          <li><b>Efficienza attesa</b>: retta stimata su tutte le tue corse con cardio tra efficienza e km corsi nelle 4 settimane prima.</li>
+          <li><b>VO2max stimato</b>: per le ultime 6 corse con cardio, l'ossigeno che costa quella velocità (Daniels) diviso la quota di battito tra riposo e massimo; valore centrale. Se un test recente dà di più, vale quello.</li>
+          <li><b>Tempi previsti e ritmi</b>: tabelle VDOT di Jack Daniels.</li>
+          <li><b>Zone cardio</b>: percentuale del battito massimo (Z1 sotto il 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 oltre).</li>
+          <li><b>Salto di carico</b>: settimana di almeno 25 km con il doppio dei km della media delle 4 settimane prima.</li>
+          <li>Spunti da: <a href="https://towardsdatascience.com/analysing-strava-data-with-python-b8a5badb019f">Analysing Strava data with Python</a>, <a href="https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/">TrainingPeaks su efficienza e decoupling</a>, <a href="https://pubmed.ncbi.nlm.nih.gov/34052983/">studio sul rapporto di carico nei runner</a>, <a href="https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2024.1508642/epub">studio su perdita e recupero della forma</a>.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <footer class="sr-foot"><div class="sr-wrap sr-head"><p class="sr-cap">Dati da Strava e Garmin, aggiornati il <span data-aggiornato>—</span>. Ultima corsa: <span data-draw="k" data-fmt="data" data-source="kpi" data-field="ultima_data" data-row="0">—</span>. I dati sono criptati e si aprono solo con la password.</p><button type="button" class="sr-chiudi sr-esci" id="esci">Esci</button></div></footer>
+</div>
+
+</div>
+<script src="sito/d3.min.js"></script>
+<script src="sito/motore.js"></script>
+<script src="sito/calcoli.js"></script>
+<script src="sito/disegni.js"></script>
+<script src="sito/sblocca.js"></script>
+</body>
+</html>

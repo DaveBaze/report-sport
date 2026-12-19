@@ -1,0 +1,415 @@
+(function () {
+  const SR = window.SR;
+
+  // navigazione: una sola pagina, i link portano alle sezioni
+  const vai = (id, link) => { const sez = document.getElementById(id); if (!sez) return; sez.scrollIntoView({behavior: 'smooth', block: 'start'}); if (link) dash.setLink(id); };
+  document.querySelectorAll('[data-vai]').forEach((b) => b.addEventListener('click', () => vai(b.dataset.vai, true)));
+  if (location.hash) setTimeout(() => vai(location.hash.slice(1), false), 400);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((voci) => voci.forEach((v) => {
+      if (v.isIntersecting) document.querySelectorAll('[data-vai]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.vai === v.target.id)));
+    }), {root: document, rootMargin: '-40% 0px -55% 0px'});
+    document.querySelectorAll('.sr-sez').forEach((sez) => io.observe(sez));
+  }
+
+  SR.pronto = (el, ids) => {
+    const st = ids.map((id) => dash.data(id));
+    if (st.some((s) => s.status === 'loading')) return false;
+    el.classList.remove('dash-skeleton');
+    if (st.every((s) => s.status === 'ok')) return st;
+    if (st.some((s) => s.status === 'error')) {
+      el.replaceChildren(); const p = document.createElement('p'); p.className = 'sr-err'; p.textContent = 'Non è stato possibile caricare i dati.'; el.append(p);
+    }
+    return false;
+  };
+  const canvas = document.createElement('canvas');
+  SR.larghezza = (testi) => { const c = canvas.getContext('2d'); c.font = '12px system-ui, sans-serif'; return d3.max(testi, (t) => c.measureText(t).width) || 0; };
+  SR.cornice = (el, h, m, label) => {
+    el.replaceChildren();
+    const W = Math.max(260, el.clientWidth);
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', h).attr('role', 'img').attr('aria-label', label).style('display', 'block');
+    const tip = d3.select(el).append('div').attr('class', 'sr-tip').attr('hidden', true);
+    return {W, svg, tip, iw: W - m.l - m.r, ih: h - m.t - m.b, g: svg.append('g').attr('transform', `translate(${m.l},${m.t})`)};
+  };
+  SR.mostra = (el, tip, evt, titolo, righe) => {
+    tip.attr('hidden', null).selectAll('*').remove();
+    tip.append('div').attr('class', 'sr-tip-h').text(titolo);
+    righe.forEach(([testo, colore]) => { const l = tip.append('div').attr('class', 'sr-tip-l'); if (colore) l.append('i').style('background', colore); l.append('span').text(testo); });
+    const [x, y] = d3.pointer(evt, el), w = tip.node().offsetWidth;
+    let left = x + 14; if (left + w > el.clientWidth) left = x - 14 - w; if (left < 0) left = 0;
+    tip.style('left', left + 'px').style('top', Math.max(0, y - 40) + 'px');
+  };
+  SR.griglia = (F, y, ticks, fmt) => {
+    const g = F.g.append('g').attr('class', 'grid');
+    ticks.forEach((t) => {
+      g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', y(t)).attr('y2', y(t));
+      F.g.append('text').attr('x', -8).attr('y', y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(fmt(t));
+    });
+    F.g.append('line').attr('class', 'axis').attr('x1', 0).attr('x2', F.iw).attr('y1', F.ih).attr('y2', F.ih);
+  };
+
+  // celle di testo
+  const cella = (src) => (el) => {
+    const s = dash.data(src);
+    if (s.status !== 'ok' || !s.data.length) { if (s.status !== 'loading') el.textContent = '—'; return; }
+    const r = s.data[0], v = r[el.dataset.field], f = el.dataset.fmt;
+    if (f === 'fonte-riposo') { el.textContent = v ? 'misura del ' + SR.dataTxt(v) : 'ipotesi: inserisci il tuo qui sotto'; return; }
+    if (v == null || v === '') { el.textContent = '—'; return; }
+    el.textContent = f === 'n0' ? SR.f0(v) : f === 'n1' ? SR.f1(v) : f === 'n2' ? SR.f2(v) : f === 'pct' ? (v > 0 ? '+' : '') + SR.f0(v)
+      : f === 'data' ? SR.dataTxt(v) : f === 'mese' ? SR.meseTxt(v.slice(0, 7))
+      : f === 'periodo' ? SR.meseTxt(v.slice(0, 7)) + ' – ' + SR.meseTxt(r.top_fine.slice(0, 7)) : String(v);
+  };
+  dash.draw('k', cella('kpi'));
+  dash.draw('f', cella('forma'));
+  dash.draw('c', cella('cuore'));
+  dash.draw('r', cella('ritorno'));
+  dash.draw('s', cella('stima'));
+  dash.draw('g', cella('piano_info'));
+  dash.draw('w', cella('settimana_kpi'));
+  dash.draw('p', cella('dal_piano'));
+  dash.draw('cs', cella('cuore_sintesi'));
+
+  // colori fissi per sport, presi dalla palette della dashboard
+  const COL = {corsa: dash.colors[0], bici: dash.colors[1], nuoto: dash.colors[2], altro: dash.colors[3]};
+  document.querySelectorAll('.sr').forEach((root) => { for (const [k, v] of Object.entries(COL)) root.style.setProperty('--sr-c-' + k, v); });
+  // zone: colori ben distinti, dal blu del recupero al rosso del massimo
+  const COL_ZONE = [dash.colors[0], dash.colors[5] || dash.colors[2], dash.colors[3], dash.colors[1], dash.colors[7] || dash.colors[4]];
+
+  // conto alla rovescia verso la gara
+  dash.draw('conto', (el) => {
+    const n = new Date(), oggi = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+    const g = Math.max(0, Math.round((SR.pd(SR.GARA) - oggi) / 864e5));
+    el.textContent = g === 0 ? 'Oggi!' : Math.floor(g / 7) + ' sett ' + (g % 7) + ' g';
+  });
+
+  // quante settimane mostrano i grafici settimanali
+  SR.finestra = 12;
+  document.querySelectorAll('.sr-finestra button').forEach((b) => b.addEventListener('click', () => {
+    SR.finestra = +b.dataset.finestra;
+    document.querySelectorAll('.sr-finestra button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.finestra === b.dataset.finestra)));
+    dash.draw('ch-sport'); dash.draw('ch-zone');
+  }));
+
+  const etichettaSett = (k) => { const d = SR.pd(k); return d.getUTCDate() + ' ' + SR.MESI[d.getUTCMonth()]; };
+
+  // barre impilate per settimana
+  SR.pila = (el, righe, serie, o) => {
+    const tot = (r) => d3.sum(serie, (s) => r[s.k] || 0);
+    const y0 = d3.scaleLinear().domain([0, d3.max(righe, tot) || 10]).nice();
+    const ticks = y0.ticks(4);
+    const m = {t: 10, r: 6, b: 26, l: SR.larghezza(ticks.map(SR.f0)) + 14};
+    const F = SR.cornice(el, 230, m, o.label);
+    const y = y0.range([F.ih, 0]);
+    const x = d3.scaleBand().domain(righe.map((r) => r.settimana)).range([0, F.iw]).padding(righe.length > 30 ? 0.15 : 0.3);
+    SR.griglia(F, y, ticks, SR.f0);
+    righe.forEach((r) => {
+      let base = 0;
+      serie.forEach((s, i) => {
+        const v = r[s.k] || 0; if (!v) return;
+        const top = base + v, gap = base > 0 ? 1 : 0;
+        F.g.append('rect').attr('x', x(r.settimana)).attr('width', x.bandwidth()).attr('y', y(top)).attr('height', Math.max(0, y(base) - y(top) - gap))
+          .attr('rx', i === serie.length - 1 || !serie.slice(i + 1).some((t) => r[t.k]) ? Math.min(3, x.bandwidth() / 2) : 0).style('fill', s.c);
+        base = top;
+      });
+    });
+    const passo = Math.ceil(righe.length / Math.max(1, Math.floor(F.iw / 48)));
+    righe.forEach((r, i) => { if ((righe.length - 1 - i) % passo === 0) F.g.append('text').attr('x', x(r.settimana) + x.bandwidth() / 2).attr('y', F.ih + 17).attr('text-anchor', 'middle').text(etichettaSett(r.settimana)); });
+    const hl = F.g.append('rect').attr('fill', 'currentColor').attr('opacity', 0.06).attr('y', 0).attr('height', F.ih).style('display', 'none');
+    F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
+      .on('pointermove', (evt) => {
+        const [px] = d3.pointer(evt), i = Math.max(0, Math.min(righe.length - 1, Math.floor(px / x.step()))), r = righe[i];
+        hl.style('display', null).attr('x', x(r.settimana) - (x.step() - x.bandwidth()) / 2).attr('width', x.step());
+        SR.mostra(el, F.tip, evt, 'Settimana dal ' + SR.dataTxt(r.settimana), [...serie].reverse().map((s) => [s.n + ': ' + o.fmt(r[s.k] || 0, r, s), s.c]));
+      })
+      .on('pointerleave', () => { hl.style('display', 'none'); F.tip.attr('hidden', true); });
+  };
+
+  dash.draw('ch-sport', (el) => {
+    const st = SR.pronto(el, ['sport_settimane']); if (!st) return;
+    SR.pila(el, st[0].data.slice(-SR.finestra), [
+      {k: 'corsa_min', n: 'Corsa', c: COL.corsa}, {k: 'bici_min', n: 'Bici', c: COL.bici}, {k: 'nuoto_min', n: 'Nuoto', c: COL.nuoto}, {k: 'altro_min', n: 'Altro', c: COL.altro}
+    ], {label: 'Minuti per sport a settimana', fmt: (v, r, s) => v + ' min' + (s.k !== 'altro_min' && r[s.k.replace('_min', '_km')] ? ' · ' + SR.f1(r[s.k.replace('_min', '_km')]) + ' km' : '')});
+  });
+
+  dash.draw('legenda-zone', (el) => {
+    const s = dash.data('zone_limiti');
+    el.replaceChildren();
+    if (s.status !== 'ok') return;
+    s.data.forEach((z, i) => {
+      const sp = document.createElement('span'), q = document.createElement('i');
+      q.style.background = COL_ZONE[i];
+      sp.append(q, document.createTextNode(z.zona + ' ' + z.nome + ' · ' + z.limiti));
+      el.append(sp);
+    });
+  });
+
+  dash.draw('ch-zone', (el) => {
+    const st = SR.pronto(el, ['zone', 'zone_limiti']); if (!st) return;
+    const lim = st[1].data;
+    SR.pila(el, st[0].data.slice(-SR.finestra), [1, 2, 3, 4, 5].map((z, i) => ({k: 'z' + z, n: 'Z' + z + (lim[i] ? ' ' + lim[i].nome : ''), c: COL_ZONE[i]})),
+      {label: 'Minuti nelle zone cardio a settimana', fmt: (v) => v + ' min'});
+  });
+
+  dash.draw('ch-giorni', (el) => {
+    const st = SR.pronto(el, ['giorni']); if (!st) return;
+    const righe = st[0].data;
+    const y0 = d3.scaleLinear().domain([0, d3.max(righe, (r) => Math.max(r.questa || 0, r.scorsa || 0)) || 5]).nice();
+    const ticks = y0.ticks(4);
+    const m = {t: 16, r: 6, b: 26, l: SR.larghezza(ticks.map(SR.f0)) + 14};
+    const F = SR.cornice(el, 230, m, 'Km di corsa per giorno, questa settimana e la scorsa');
+    const y = y0.range([F.ih, 0]);
+    const x = d3.scaleBand().domain(righe.map((r) => r.giorno)).range([0, F.iw]).padding(0.25);
+    const xi = d3.scaleBand().domain(['scorsa', 'questa']).range([0, x.bandwidth()]).padding(0.12);
+    SR.griglia(F, y, ticks, SR.f0);
+    righe.forEach((r) => {
+      F.g.append('text').attr('x', x(r.giorno) + x.bandwidth() / 2).attr('y', F.ih + 17).attr('text-anchor', 'middle').text(r.giorno);
+      [['scorsa', 'var(--cds-chart-muted)'], ['questa', COL.corsa]].forEach(([k, c]) => {
+        const v = r[k]; if (!v) return;
+        F.g.append('rect').attr('x', x(r.giorno) + xi(k)).attr('width', xi.bandwidth()).attr('y', y(v)).attr('height', F.ih - y(v)).attr('rx', Math.min(3, xi.bandwidth() / 2)).style('fill', c);
+        if (k === 'questa') F.g.append('text').attr('x', x(r.giorno) + xi(k) + xi.bandwidth() / 2).attr('y', y(v) - 4).attr('text-anchor', 'middle').text(SR.f1(v));
+      });
+    });
+    F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
+      .on('pointermove', (evt) => {
+        const [px] = d3.pointer(evt), r = righe[Math.max(0, Math.min(6, Math.floor(px / x.step())))];
+        SR.mostra(el, F.tip, evt, r.giorno, [['Questa settimana (' + SR.dataTxt(r.data_questa) + '): ' + (r.questa == null ? 'deve ancora arrivare' : SR.f1(r.questa) + ' km'), COL.corsa], ['Settimana scorsa: ' + SR.f1(r.scorsa) + ' km', 'var(--cds-chart-muted)']]);
+      })
+      .on('pointerleave', () => F.tip.attr('hidden', true));
+  });
+
+  // obiettivo scelto: mezza di Ginevra a 4:55/km
+  dash.draw('obiettivo', (el) => {
+    const c = el.dataset.cosa, g = SR.pd(SR.GARA);
+    el.textContent = c === 'passo' ? SR.passoTxt(SR.PASSO_OB) : c === 'tempo' ? SR.tempoTxt(SR.PASSO_OB * SR.MEZZA / 1000)
+      : 'Domenica ' + g.getUTCDate() + ' ' + ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'][g.getUTCMonth()] + ' ' + g.getUTCFullYear();
+  });
+
+  // misure inserite a mano
+  document.querySelectorAll('#form-misure').forEach((form) => {
+    const d = form.querySelector('input[name="data"]');
+    if (d) d.value = new Date().toISOString().slice(0, 10);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(form), riga = {data: f.get('data')};
+      ['fc_riposo', 'peso', 'vo2max_orologio', 'fc_max'].forEach((k) => { const v = f.get(k); if (v !== '' && v != null) riga[k] = Number(v); });
+      let ok = !!riga.data && Object.keys(riga).length > 1;
+      if (ok) {
+        try {
+          const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+          await db.doc(`data/users/${await user.id()}/salute/misure/${riga.data}`).set(riga);
+        } catch (err) { ok = false; }
+      }
+      document.querySelectorAll('#misure-ok').forEach((p) => { p.hidden = !ok; });
+      document.querySelectorAll('#misure-ko').forEach((p) => { p.hidden = ok; });
+      if (ok) ['fc_riposo', 'peso', 'vo2max_orologio', 'fc_max'].forEach((k) => { const i = form.querySelector(`input[name="${k}"]`); if (i) i.value = ''; });
+    });
+  });
+
+  const LIVELLI = {fermo: ['Fermo o quasi', '--color-bad'], calo: ['In calo', '--color-warn'], base: ['Buona base', '--color-ok'], top: ['Al top', '--color-ok']};
+  const livello = () => { const s = dash.data('forma'); return s.status === 'ok' && s.data.length ? SR.livello(s.data[0].pct) : null; };
+  dash.draw('stato-nome', (el) => { const l = livello(); el.textContent = l ? 'Stato: ' + LIVELLI[l][0] : '—'; });
+  dash.draw('stato-dot', (el) => { const l = livello(); el.style.background = l ? `var(${LIVELLI[l][1]})` : 'var(--color-border-line)'; });
+
+  // anno contro anno (solo corsa): km o numero di corse, clic per il dettaglio
+  const coloreAnno = (anni, a) => dash.colors[anni.indexOf(a) % dash.colors.length];
+  const anniDi = (rows) => [...new Set(rows.map((r) => r.anno))].sort(d3.descending);
+  const visibili = (anni) => { if (!SR.anni) SR.anni = new Set(anni.slice(0, 3)); return anni.filter((a) => SR.anni.has(a)); };
+  SR.misura = 'km';
+  SR.sel = null;
+  const fmtMisura = (v) => (SR.misura === 'km' ? SR.f1(v) + ' km' : v + (v === 1 ? ' corsa' : ' corse'));
+  document.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
+    SR.modo = b.dataset.modo;
+    document.querySelectorAll('[data-modo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    dash.draw('ch-confronto');
+  }));
+  document.querySelectorAll('[data-misura]').forEach((b) => b.addEventListener('click', () => {
+    SR.misura = b.dataset.misura;
+    document.querySelectorAll('[data-misura]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    dash.draw('ch-confronto');
+  }));
+  const pannello = (aperto) => document.querySelectorAll('#dettaglio-periodo').forEach((p) => { p.style.display = aperto ? '' : 'none'; });
+  document.querySelectorAll('#chiudi-dettaglio').forEach((b) => b.addEventListener('click', () => { SR.sel = null; pannello(false); }));
+  const scegli = (modo, x) => {
+    SR.sel = {modo: modo === 'mese' ? 'mese' : 'settimana', x, anni: [...(SR.anni || [])]};
+    pannello(true);
+    ['dettaglio-titolo', 'dettaglio-totali', 't-dettaglio'].forEach((n) => dash.draw(n));
+    document.querySelectorAll('#dettaglio-periodo').forEach((p) => p.scrollIntoView({block: 'nearest', behavior: 'smooth'}));
+  };
+  dash.draw('chips-anni', (el) => {
+    const s = dash.data('confronto');
+    el.replaceChildren();
+    if (s.status !== 'ok') return;
+    const anni = anniDi(s.data); visibili(anni);
+    anni.forEach((a) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sr-chip'; b.setAttribute('aria-pressed', String(SR.anni.has(a)));
+      const i = document.createElement('i'); i.style.background = coloreAnno(anni, a); b.append(i, document.createTextNode(a));
+      b.addEventListener('click', () => { if (SR.anni.has(a)) SR.anni.delete(a); else SR.anni.add(a); dash.draw('chips-anni'); dash.draw('ch-confronto'); });
+      el.append(b);
+    });
+  });
+  dash.draw('ch-confronto', (el) => {
+    const st = SR.pronto(el, ['confronto']); if (!st) return;
+    const tutte = st[0].data, anni = anniDi(tutte), vis = visibili(anni), modo = SR.modo, mis = SR.misura;
+    const rows = tutte.filter((r) => r.scala === modo && SR.anni.has(r.anno));
+    const perAnno = d3.group(rows, (r) => r.anno);
+    const xMax = modo === 'mese' ? 12 : 53;
+    const y0 = d3.scaleLinear().domain([0, d3.max(rows, (r) => r[mis]) || (mis === 'km' ? 10 : 3)]).nice();
+    const ticks = y0.ticks(5).filter((t) => mis === 'km' || Number.isInteger(t));
+    const m = {t: 14, r: 16, b: 28, l: SR.larghezza(ticks.map(SR.f0)) + 14};
+    const F = SR.cornice(el, 300, m, (mis === 'km' ? 'Km' : 'Numero') + ' di corse anno contro anno, ' + (modo === 'mese' ? 'per mese' : modo === 'settimana' ? 'per settimana' : 'totale progressivo'));
+    const y = y0.range([F.ih, 0]);
+    const x = d3.scaleLinear().domain([1, xMax]).range([0, F.iw]);
+    SR.griglia(F, y, ticks, SR.f0);
+    if (!vis.length) { F.g.append('text').attr('x', F.iw / 2).attr('y', F.ih / 2).attr('text-anchor', 'middle').text('Scegli almeno un anno'); return; }
+    const inizioMese = (k) => Math.floor((Date.UTC(2025, k, 1) - Date.UTC(2025, 0, 1)) / 6048e5) + 1;
+    const passoEt = F.iw < 420 ? 2 : 1;
+    SR.MESI.forEach((nome, k) => {
+      if (k % passoEt) return;
+      const xv = modo === 'mese' ? k + 1 : inizioMese(k) + 2;
+      F.g.append('text').attr('x', x(xv)).attr('y', F.ih + 18).attr('text-anchor', 'middle').text(nome);
+    });
+    if (SR.sel && (SR.sel.modo === 'mese') === (modo === 'mese')) {
+      F.g.append('rect').attr('x', x(SR.sel.x) - 6).attr('width', 12).attr('y', 0).attr('height', F.ih).attr('rx', 3).attr('fill', 'currentColor').attr('opacity', 0.07);
+    }
+    const linea = d3.line().x((r) => x(r.x)).y((r) => y(r[mis]));
+    [...vis].reverse().forEach((a) => {
+      const serie = (perAnno.get(a) || []).sort((p, q) => p.x - q.x);
+      const corrente = a === anni[0];
+      F.g.append('path').datum(serie).attr('fill', 'none').style('stroke', coloreAnno(anni, a)).attr('stroke-width', corrente ? 2.5 : 1.75)
+        .attr('stroke-linejoin', 'round').attr('d', linea);
+      if (modo === 'mese' && serie.length) {
+        F.g.append('g').selectAll('circle').data(serie).join('circle').attr('cx', (r) => x(r.x)).attr('cy', (r) => y(r[mis])).attr('r', 3.5)
+          .style('fill', coloreAnno(anni, a)).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+      }
+      const ult = serie[serie.length - 1];
+      if (ult && corrente) F.g.append('circle').attr('cx', x(ult.x)).attr('cy', y(ult[mis])).attr('r', 4.5).style('fill', coloreAnno(anni, a)).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+    });
+    const croce = F.g.append('line').attr('class', 'cross').attr('y1', 0).attr('y2', F.ih).style('display', 'none');
+    const xDa = (evt) => Math.max(1, Math.min(xMax, Math.round(x.invert(d3.pointer(evt)[0]))));
+    F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent').style('cursor', 'pointer')
+      .on('pointermove', (evt) => {
+        const xv = xDa(evt);
+        croce.style('display', null).attr('x1', x(xv)).attr('x2', x(xv));
+        const titolo = modo === 'mese' ? SR.MESI[xv - 1] : 'Settimana ' + xv + (modo === 'cumulato' ? ' (totale da inizio anno)' : '');
+        const righe = vis.map((a) => { const r = (perAnno.get(a) || []).find((p) => p.x === xv); return [a + ': ' + (r ? fmtMisura(r[mis]) : '—'), coloreAnno(anni, a)]; });
+        righe.push(['Clicca per vedere le corse']);
+        SR.mostra(el, F.tip, evt, titolo, righe);
+      })
+      .on('pointerleave', () => { croce.style('display', 'none'); F.tip.attr('hidden', true); })
+      .on('click', (evt) => { F.tip.attr('hidden', true); scegli(modo, xDa(evt)); dash.draw('ch-confronto'); });
+  });
+
+  // dettaglio del periodo scelto nel grafico
+  const nelPeriodo = (r) => SR.sel && SR.sel.anni.includes(r.anno) && (SR.sel.modo === 'mese' ? r.mese === SR.sel.x : r.sett === SR.sel.x);
+  const periodoTxt = () => {
+    if (!SR.sel) return '';
+    if (SR.sel.modo === 'mese') return ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][SR.sel.x - 1];
+    const da = new Date(Date.UTC(2025, 0, 1 + (SR.sel.x - 1) * 7)), a = new Date(Date.UTC(2025, 0, 7 + (SR.sel.x - 1) * 7));
+    return 'Settimana ' + SR.sel.x + ' (' + da.getUTCDate() + ' ' + SR.MESI[da.getUTCMonth()] + ' – ' + a.getUTCDate() + ' ' + SR.MESI[a.getUTCMonth()] + ')';
+  };
+  dash.draw('dettaglio-titolo', (el) => { el.textContent = SR.sel ? periodoTxt() + ' · ' + [...SR.sel.anni].sort(d3.descending).join(', ') : '—'; });
+  dash.draw('dettaglio-totali', (el) => {
+    const s = dash.data('corse_tab');
+    if (!SR.sel || s.status !== 'ok') { el.textContent = '—'; return; }
+    const v = s.data.filter(nelPeriodo);
+    el.textContent = v.length ? v.length + (v.length === 1 ? ' corsa, ' : ' corse, ') + SR.f1(d3.sum(v, (r) => r.km)) + ' km in totale' : 'Nessuna corsa in questo periodo negli anni scelti.';
+  });
+
+  // cuore
+  dash.draw('ch-cuore', (el) => {
+    const st = SR.pronto(el, ['cuore_corse', 'cuore']); if (!st) return;
+    const pts = st[0].data, top = st[1].data[0];
+    if (!pts.length || !top) { el.replaceChildren(); return; }
+    const tx = (r) => SR.pd(r.data);
+    const y0 = d3.scaleLinear().domain(d3.extent(pts, (r) => r.ef)).nice();
+    const ticks = y0.ticks(4);
+    const m = {t: 14, r: 40, b: 28, l: SR.larghezza(ticks.map(SR.f2)) + 14};
+    const F = SR.cornice(el, 240, m, 'Efficienza del cuore per corsa e media di 4 corse');
+    const y = y0.range([F.ih, 0]);
+    const x = d3.scaleUtc().domain(d3.extent(pts, tx)).range([0, F.iw]);
+    SR.griglia(F, y, ticks, SR.f2);
+    d3.utcYear.range(d3.utcYear.ceil(x.domain()[0]), x.domain()[1]).forEach((d) => F.g.append('text').attr('x', x(d)).attr('y', F.ih + 18).attr('text-anchor', 'middle').text(d.getUTCFullYear()));
+    F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', y(top.top_ef)).attr('y2', y(top.top_ef));
+    F.g.append('text').attr('x', F.iw + 4).attr('y', y(top.top_ef)).attr('dy', '0.32em').text('top');
+    const dots = F.g.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (r) => x(tx(r))).attr('cy', (r) => y(r.ef)).attr('r', 3)
+      .style('fill', 'var(--cds-chart-muted)');
+    // la linea si interrompe sulle pause di oltre 4 settimane
+    const conM = pts.filter((r) => r.media4 != null);
+    const segm = []; conM.forEach((r, i) => { if (!i || (SR.pd(r.data) - SR.pd(conM[i - 1].data)) / 864e5 >= 28) segm.push([]); segm[segm.length - 1].push(r); });
+    segm.forEach((s) => F.g.append('path').datum(s).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+      .attr('d', d3.line().x((r) => x(tx(r))).y((r) => y(r.media4))));
+    F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
+      .on('pointermove', (evt) => {
+        const [px] = d3.pointer(evt); const d = d3.least(pts, (p) => Math.abs(x(tx(p)) - px));
+        dots.attr('r', (p) => (p === d ? 5 : 3));
+        SR.mostra(el, F.tip, evt, SR.dataTxt(d.data), [['Efficienza ' + SR.f2(d.ef) + (d.media4 != null ? ' · media 4 corse ' + SR.f2(d.media4) : '')], [SR.f1(d.km) + ' km a ' + d.passo_txt + '/km · ' + d.fc + ' bpm']]);
+      })
+      .on('pointerleave', () => { dots.attr('r', 3); F.tip.attr('hidden', true); });
+  });
+
+  // tabelle
+  const tabella = (el, righe, celle, chiave) => {
+    el.replaceChildren();
+    righe.forEach((r) => {
+      const tr = document.createElement('tr');
+      if (chiave) tr.dataset.key = encodeURIComponent(r[chiave]);
+      celle.forEach(([f, cls]) => { const td = document.createElement('td'); if (cls) td.className = cls; const v = f(r, td); if (v != null) td.textContent = v; tr.append(td); });
+      el.append(tr);
+    });
+  };
+  const nn = (v, f) => (v == null ? '—' : f(v));
+  const vuota = (el, testo) => { el.replaceChildren(); const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.className = 'muted'; td.textContent = testo; tr.append(td); el.append(tr); };
+
+  dash.draw('t-segnalazioni', (el) => {
+    const s = dash.data('segnalazioni'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    if (!s.data.length) { vuota(el, 'Nessuna attività da controllare.'); return; }
+    tabella(el, s.data, [
+      [(r, td) => { const sp = document.createElement('span'); sp.className = 'sev'; const d = document.createElement('span'); d.className = 'sr-dot';
+        d.style.background = r.livello === 'Attenzione' ? 'var(--color-warn)' : 'var(--color-border-line)'; sp.append(d, document.createTextNode(r.livello)); td.append(sp); return null; }],
+      [(r) => SR.dataTxt(r.data), 'd'], [(r) => r.nome], [(r) => r.problema], [(r) => r.dettaglio, 'muted']], 'chiave');
+  });
+  dash.draw('t-ritmi', (el) => {
+    const s = dash.data('ritmi'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    tabella(el, s.data, [[(r) => r.zona], [(r) => r.oggi, 'n'], [(r) => r.obiettivo, 'n'], [(r) => r.uso, 'muted']]);
+  });
+  dash.draw('t-piano', (el) => {
+    const s = dash.data('piano'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    tabella(el, s.data, [[(r) => String(r.n), 'd'], [(r) => SR.dataTxt(r.settimana).replace(/ \d{4}$/, ''), 'd'], [(r) => r.fase], [(r) => SR.f0(r.km), 'n'], [(r) => String(r.uscite), 'n'],
+      [(r) => SR.f1(r.lungo).replace(',0', ''), 'n'], [(r) => r.chiave], [(r) => (r.fatto == null ? '' : SR.f1(r.fatto)), 'n']], 'settimana');
+    el.querySelectorAll('tr').forEach((tr, i) => { tr.className = s.data[i].stato; });
+  });
+  dash.draw('t-misure', (el) => {
+    const s = dash.data('misure'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    if (!s.data.length) { vuota(el, 'Nessuna misura ancora.'); return; }
+    const righe = [...s.data].sort((a, b) => d3.descending(a.data, b.data));
+    tabella(el, righe, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => nn(r.fc_riposo, SR.f0), 'n'], [(r) => nn(r.peso, SR.f1), 'n'], [(r) => nn(r.vo2max_orologio, SR.f1), 'n'], [(r) => nn(r.fc_max, SR.f0), 'n']], 'id');
+  });
+  const segno = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + v + '%');
+  const colore = (td, v, soglia) => { if (v != null && Math.abs(v) >= soglia) td.className += v > 0 ? ' pos' : ' neg'; };
+  dash.draw('t-cuore-ultime', (el) => {
+    const s = dash.data('cuore_ultime'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    if (!s.data.length) { vuota(el, 'Servono almeno 6 corse con cardio.'); return; }
+    tabella(el, s.data, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => SR.f1(r.km), 'n'], [(r) => r.passo_txt, 'n'], [(r) => nn(r.fc_media, SR.f0), 'n'],
+      [(r) => SR.f2(r.ef), 'n'], [(r, td) => { colore(td, r.vs_media, 3); return segno(r.vs_media); }, 'n'], [(r, td) => { colore(td, r.vs_prec, 3); return segno(r.vs_prec); }, 'n'],
+      [(r) => SR.f1(r.km28), 'n'], [(r, td) => { colore(td, r.vs_atteso, 3); return segno(r.vs_atteso); }, 'n'], [(r) => (r.sopra_z2_pct == null ? '—' : r.sopra_z2_pct + '%'), 'n'], [(r) => r.commento, 'c']], 'id');
+  });
+  dash.draw('t-dettaglio', (el) => {
+    const s = dash.data('corse_tab'); if (s.status !== 'ok' || !SR.sel) { el.replaceChildren(); return; }
+    const v = s.data.filter(nelPeriodo);
+    if (!v.length) { el.replaceChildren(); return; }
+    tabella(el, v, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => r.nome], [(r) => SR.f2(r.km), 'n'], [(r) => r.tempo_txt, 'n'], [(r) => r.passo_txt, 'n'],
+      [(r) => nn(r.fc_media, SR.f0), 'n'], [(r) => nn(r.fc_max, SR.f0), 'n'], [(r) => nn(r.dislivello_m, SR.f0), 'n'], [(r) => nn(r.cadenza_spm, SR.f0), 'n'], [(r) => nn(r.soste_min, SR.f0), 'n']], 'id');
+  });
+  dash.draw('t-record', (el) => {
+    const s = dash.data('record'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    tabella(el, s.data, [[(r) => r.voce], [(r) => r.valore], [(r) => r.quando, 'd'], [(r) => r.dettaglio || '', 'muted']]);
+  });
+  dash.draw('t-mesi', (el) => {
+    const s = dash.data('mesi'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    tabella(el, s.data.slice(-12).reverse(), [[(r) => SR.meseTxt(r.mese)], [(r) => SR.f1(r.km), 'n'], [(r) => String(r.corse), 'n'], [(r) => r.passo_txt || '—', 'n'], [(r) => nn(r.fc, SR.f0), 'n']], 'mese');
+  });
+  dash.draw('t-ultime', (el) => {
+    const s = dash.data('ultime'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    tabella(el, s.data, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => SR.f1(r.km), 'n'], [(r) => r.passo_txt, 'n'], [(r) => nn(r.fc_media, SR.f0), 'n'], [(r) => nn(r.cadenza_spm, SR.f0), 'n']], 'id');
+  });
+})();
