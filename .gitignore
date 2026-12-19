@@ -1,0 +1,8 @@
+# chiavi, password e dati in chiaro: mai nel repository (che sara' pubblico)
+dati_iniziali/
+garmin_chiave.txt
+garmin_token.json
+*.key
+service_account*.json
+__pycache__/
+.venv/
