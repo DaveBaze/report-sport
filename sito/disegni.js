@@ -68,6 +68,7 @@
   dash.draw('w', cella('settimana_kpi'));
   dash.draw('p', cella('dal_piano'));
   dash.draw('cs', cella('cuore_sintesi'));
+  dash.draw('rc', cella('recupero'));
 
   // colori fissi per sport, presi dalla palette della dashboard
   const COL = {corsa: dash.colors[0], bici: dash.colors[1], nuoto: dash.colors[2], altro: dash.colors[3]};
@@ -391,7 +392,9 @@
     if (!s.data.length) { vuota(el, 'Servono almeno 6 corse con cardio.'); return; }
     tabella(el, s.data, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => SR.f1(r.km), 'n'], [(r) => r.passo_txt, 'n'], [(r) => nn(r.fc_media, SR.f0), 'n'],
       [(r) => SR.f2(r.ef), 'n'], [(r, td) => { colore(td, r.vs_media, 3); return segno(r.vs_media); }, 'n'], [(r, td) => { colore(td, r.vs_prec, 3); return segno(r.vs_prec); }, 'n'],
-      [(r) => SR.f1(r.km28), 'n'], [(r, td) => { colore(td, r.vs_atteso, 3); return segno(r.vs_atteso); }, 'n'], [(r) => (r.sopra_z2_pct == null ? '—' : r.sopra_z2_pct + '%'), 'n'], [(r) => r.commento, 'c']], 'id');
+      [(r) => SR.f1(r.km28), 'n'], [(r, td) => { colore(td, r.vs_atteso, 3); return segno(r.vs_atteso); }, 'n'], [(r) => (r.sopra_z2_pct == null ? '—' : r.sopra_z2_pct + '%'), 'n'],
+      [(r, td) => { if (r.recupero) td.className += r.recupero === 'ok' ? ' pos' : ' neg'; return r.riposo_g == null ? '—' : r.riposo_g + ' g' + (r.recupero === 'ok' ? ' ✓' : r.recupero ? ' !' : ''); }, 'n'],
+      [(r) => (r.serviva_h == null ? '—' : r.serviva_h + ' h'), 'n'], [(r) => r.recupero_dopo_h + ' h', 'n'], [(r) => r.commento, 'c']], 'id');
   });
   dash.draw('t-dettaglio', (el) => {
     const s = dash.data('corse_tab'); if (s.status !== 'ok' || !SR.sel) { el.replaceChildren(); return; }
