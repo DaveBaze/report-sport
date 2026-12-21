@@ -354,7 +354,7 @@
   document.querySelectorAll('[data-peso-vista]').forEach((b) => b.addEventListener('click', () => {
     SR.pesoVista = b.dataset.pesoVista;
     document.querySelectorAll('[data-peso-vista]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    dash.draw('ch-peso');
+    dash.draw('ch-peso'); dash.draw('ch-sport-peso');
   }));
   dash.draw('ch-peso', (el) => {
     const st = SR.pronto(el, ['peso_giorni', 'peso_kpi']); if (!st) return;
@@ -434,6 +434,82 @@
         SR.mostra(el, F.tip, evt, SR.dataTxt(d.data), [['Giro vita ' + SR.f1(d.cm) + ' cm', dash.colors[4]], [d.kg != null ? 'Peso quel giorno ' + SR.f1(d.kg) + ' kg' : 'Nessuna pesata vicina']]);
       })
       .on('pointerleave', () => { dots.attr('r', 4); F.tip.attr('hidden', true); });
+  });
+
+  // allenamento e peso: ore di sport al mese (barre) e peso medio del mese (linea), stessi mesi, due pannelli
+  dash.draw('pl', cella('peso_legami'));
+  dash.draw('pc', cella('peso_corse'));
+  dash.draw('ch-sport-peso', (el) => {
+    const st = SR.pronto(el, ['peso_sport_mesi']); if (!st) return;
+    let mesi = st[0].data;
+    if (!mesi.length) { el.replaceChildren(); return; }
+    if (SR.pesoVista !== 'tutto') mesi = mesi.slice(-24);
+    const conKg = mesi.filter((r) => r.kg != null);
+    const yo0 = d3.scaleLinear().domain([0, d3.max(mesi, (r) => r.ore) || 1]).nice(), to = yo0.ticks(3);
+    const yk0 = d3.scaleLinear().domain(conKg.length ? [d3.min(conKg, (r) => r.kg) - 1, d3.max(conKg, (r) => r.kg) + 1] : [80, 100]).nice(), tk = yk0.ticks(3);
+    const m = {t: 22, r: 12, b: 26, l: SR.larghezza([...to, ...tk].map(SR.f0)) + 14};
+    const F = SR.cornice(el, 330, m, 'Ore di sport per mese e peso medio del mese');
+    const gap = 34, hTop = (F.ih - gap) * 0.55, hBot = F.ih - gap - hTop;
+    const x = d3.scaleBand().domain(mesi.map((r) => r.mese)).range([0, F.iw]).padding(0.25);
+    const yo = yo0.range([hTop, 0]), yk = yk0.range([hTop + gap + hBot, hTop + gap]);
+    // pannello alto: ore
+    F.g.append('text').attr('x', 0).attr('y', -8).style('fill', 'var(--color-fg)').text('Ore di sport al mese (tutti gli sport)');
+    to.forEach((t) => { F.g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', yo(t)).attr('y2', yo(t)).style('stroke', 'var(--cds-chart-grid)'); F.g.append('text').attr('x', -8).attr('y', yo(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(SR.f0(t)); });
+    const barre = F.g.append('g').selectAll('rect').data(mesi).join('rect').attr('x', (r) => x(r.mese)).attr('width', x.bandwidth())
+      .attr('y', (r) => yo(r.ore)).attr('height', (r) => Math.max(0, hTop - yo(r.ore))).attr('rx', Math.min(3, x.bandwidth() / 2)).style('fill', dash.colors[0]);
+    // pannello basso: peso
+    F.g.append('text').attr('x', 0).attr('y', hTop + gap - 10).style('fill', 'var(--color-fg)').text('Peso medio del mese (kg)');
+    tk.forEach((t) => { F.g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', yk(t)).attr('y2', yk(t)).style('stroke', 'var(--cds-chart-grid)'); F.g.append('text').attr('x', -8).attr('y', yk(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(SR.f0(t)); });
+    const cx = (r) => x(r.mese) + x.bandwidth() / 2;
+    F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', yk(SR.PESO_OB)).attr('y2', yk(SR.PESO_OB)).style('display', yk0.domain()[0] <= SR.PESO_OB ? null : 'none');
+    F.g.append('path').datum(mesi).attr('fill', 'none').style('stroke', dash.colors[1]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+      .attr('d', d3.line().defined((r) => r.kg != null).x(cx).y((r) => yk(r.kg)));
+    const punti = F.g.append('g').selectAll('circle').data(conKg).join('circle').attr('cx', cx).attr('cy', (r) => yk(r.kg)).attr('r', 3.5)
+      .style('fill', dash.colors[1]).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+    // anni sotto
+    mesi.forEach((r) => { if (r.mese.endsWith('-01')) F.g.append('text').attr('x', cx(r)).attr('y', F.ih + 18).attr('text-anchor', 'middle').text(r.mese.slice(0, 4)); });
+    const hl = F.g.append('rect').attr('fill', 'currentColor').attr('opacity', 0.06).attr('y', 0).attr('height', F.ih).style('display', 'none');
+    F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
+      .on('pointermove', (evt) => {
+        const [px] = d3.pointer(evt), i = Math.max(0, Math.min(mesi.length - 1, Math.floor(px / x.step()))), r = mesi[i];
+        hl.style('display', null).attr('x', x(r.mese) - (x.step() - x.bandwidth()) / 2).attr('width', x.step());
+        SR.mostra(el, F.tip, evt, SR.meseTxt(r.mese), [['Sport: ' + SR.f1(r.ore) + ' ore', dash.colors[0]], ['Corsa: ' + SR.f1(r.km) + ' km'], [r.kg == null ? 'Nessuna pesata' : 'Peso medio ' + SR.f1(r.kg) + ' kg', dash.colors[1]]]);
+      })
+      .on('pointerleave', () => { hl.style('display', 'none'); F.tip.attr('hidden', true); });
+  });
+
+  // peso ed efficienza: un punto per corsa, ultimi 12 mesi in evidenza
+  dash.draw('ch-peso-ef', (el) => {
+    const st = SR.pronto(el, ['peso_corse']); if (!st) return;
+    const pts = st[0].data;
+    if (pts.length < 5) { el.replaceChildren(); const p = document.createElement('p'); p.className = 'sr-cap'; p.textContent = 'Servono almeno 5 corse con una pesata vicina.'; el.append(p); return; }
+    const recente = (r) => (Date.now() - SR.pd(r.data)) / 864e5 <= 365;
+    const x0 = d3.scaleLinear().domain(d3.extent(pts, (r) => r.kg)).nice(), y0 = d3.scaleLinear().domain(d3.extent(pts, (r) => r.ef)).nice();
+    const ty = y0.ticks(4), tx = x0.ticks(5);
+    const m = {t: 12, r: 14, b: 34, l: SR.larghezza(ty.map(SR.f2)) + 14};
+    const F = SR.cornice(el, 260, m, 'Efficienza del cuore di ogni corsa rispetto al peso di quel periodo');
+    const x = x0.range([0, F.iw]), y = y0.range([F.ih, 0]);
+    SR.griglia(F, y, ty, SR.f2);
+    tx.forEach((t) => F.g.append('text').attr('x', x(t)).attr('y', F.ih + 18).attr('text-anchor', 'middle').text(SR.f0(t)));
+    F.g.append('text').attr('x', F.iw).attr('y', F.ih + 31).attr('text-anchor', 'end').text('peso (kg)');
+    const a = pts[0].a, b = pts[0].b;
+    if (a != null) F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', y(a + b * x0.domain()[0])).attr('y2', y(a + b * x0.domain()[1]));
+    const ordinati = [...pts].sort((p, q) => recente(p) - recente(q));
+    const dots = F.g.append('g').selectAll('circle').data(ordinati).join('circle').attr('cx', (r) => x(r.kg)).attr('cy', (r) => y(r.ef)).attr('r', 4.5)
+      .style('fill', (r) => (recente(r) ? dash.colors[0] : 'var(--cds-chart-muted)')).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+    F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
+      .on('pointermove', (evt) => {
+        const [px, py] = d3.pointer(evt); const d = d3.least(pts, (p) => (x(p.kg) - px) ** 2 + (y(p.ef) - py) ** 2);
+        dots.attr('r', (p) => (p === d ? 7 : 4.5));
+        SR.mostra(el, F.tip, evt, SR.dataTxt(d.data), [['Peso ' + SR.f1(d.kg) + ' kg'], ['Efficienza ' + SR.f2(d.ef), recente(d) ? dash.colors[0] : null], [SR.f1(d.km) + ' km a ' + d.passo_txt + '/km · ' + d.fc + ' bpm']]);
+      })
+      .on('pointerleave', () => { dots.attr('r', 4.5); F.tip.attr('hidden', true); });
+  });
+
+  // previsione: colore secondo se arrivi in tempo
+  dash.draw('prev-stato', (el) => {
+    const s = dash.data('peso_kpi'); if (s.status !== 'ok' || !s.data.length) return;
+    const st = s.data[0].prev_stato; el.style.color = st === 'ok' ? 'var(--color-ok)' : st === 'tardi' ? 'var(--color-warn)' : 'var(--color-bad)';
   });
 
   dash.draw('t-peso', (el) => {

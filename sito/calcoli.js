@@ -570,7 +570,76 @@
       out.consiglio = manca <= 0 ? 'Sei già all\'obiettivo: mantieni.' : out.a_settimana <= 0.5
         ? 'Ritmo sostenibile: circa ' + String(out.a_settimana).replace('.', ',') + ' kg a settimana, compatibili con l\'allenamento se mangi abbastanza intorno alle corse.'
         : 'Servirebbe più di mezzo kg a settimana: troppo mentre aumenti i km. Meglio puntare a un obiettivo più vicino.';
+      // previsione: quando arrivi a 85 kg se continui al ritmo degli ultimi 4 mesi
+      if (manca <= 0) { out.prev_txt = 'raggiunto'; out.prev_stato = 'ok'; }
+      else if (mese == null || mese >= -0.05) { out.prev_txt = 'mai, al ritmo attuale'; out.prev_stato = 'no'; out.prev_nota = 'il peso non sta scendendo'; }
+      else {
+        const arrivo = new Date(pd(u.data).getTime() + manca / -mese * 30.4 * 864e5), gara = pd(GARA), scarto = Math.round((arrivo - gara) / 864e5 / 7);
+        out.prev_data = iso(arrivo); out.prev_txt = d3.utcFormat('%d/%m/%Y')(arrivo);
+        out.prev_stato = arrivo <= gara ? 'ok' : 'tardi';
+        out.prev_nota = arrivo <= gara ? (scarto <= -2 ? Math.abs(scarto) + ' settimane prima della gara' : 'giusto in tempo per la gara')
+          : scarto + ' settimane dopo la gara: servono ' + String(out.a_settimana).replace('.', ',') + ' kg a settimana';
+      }
       return [out];
+    }
+  });
+
+  // allenamento e peso, mese per mese
+  dash.calc('peso_sport_mesi', {
+    inputs: ['attivita', 'peso_giorni'],
+    title: 'Ore di sport e peso medio per mese',
+    description: 'Per ogni mese dalla prima pesata: ore di sport in movimento (tutti gli sport), km di corsa e peso medio delle pesate del mese (vuoto se non ti sei pesato).',
+    fn: (attivita, g) => {
+      if (!g.length) return [];
+      const mesi = d3.utcMonth.range(d3.utcMonth.floor(pd(g[0].data)), d3.utcMonth.offset(d3.utcMonth.floor(oggi()), 1));
+      const ore = d3.rollup(attivita, (v) => d3.sum(v, (r) => +r.minuti || 0) / 60, (r) => r.data.slice(0, 7));
+      const km = d3.rollup(attivita.filter(isRun), (v) => d3.sum(v, (r) => +r.km), (r) => r.data.slice(0, 7));
+      const kg = d3.rollup(g, (v) => d3.mean(v, (r) => r.kg), (r) => r.data.slice(0, 7));
+      return mesi.map((m) => { const k = iso(m).slice(0, 7); return {mese: k, ore: r1(ore.get(k) || 0), km: r1(km.get(k) || 0), kg: kg.has(k) ? r1(kg.get(k)) : null}; });
+    }
+  });
+
+  dash.calc('peso_legami', {
+    inputs: ['attivita', 'peso_giorni'],
+    title: 'Quanto l\'allenamento muove il peso',
+    description: 'Per ogni pesata: ore di sport nei 30 giorni prima e variazione del peso al mese verso la prima pesata tra 21 e 45 giorni dopo; correlazione e kg al mese in più o in meno per ogni 5 ore di sport.',
+    fn: (attivita, g) => {
+      const coppie = [];
+      g.forEach((r) => {
+        const dopo = g.find((x) => { const gg = (pd(x.data) - pd(r.data)) / 864e5; return gg >= 21 && gg <= 45; });
+        if (!dopo) return;
+        const ore = d3.sum(attivita.filter((a) => { const gg = (pd(r.data) - pd(a.data)) / 864e5; return gg >= 0 && gg < 30; }), (a) => +a.minuti || 0) / 60;
+        coppie.push({ore, var_mese: (dopo.kg - r.kg) / ((pd(dopo.data) - pd(r.data)) / 864e5) * 30.4});
+      });
+      if (coppie.length < 6) return [];
+      const mx = d3.mean(coppie, (c) => c.ore), my = d3.mean(coppie, (c) => c.var_mese);
+      const sxy = d3.sum(coppie, (c) => (c.ore - mx) * (c.var_mese - my)), sxx = d3.sum(coppie, (c) => (c.ore - mx) ** 2), syy = d3.sum(coppie, (c) => (c.var_mese - my) ** 2);
+      const rr = sxy / Math.sqrt(sxx * syy), b = sxy / sxx;
+      // confronto tra il terzo delle pesate con meno sport prima e il terzo con più sport
+      const ord = [...coppie].sort((p, q) => p.ore - q.ore), n3 = Math.floor(ord.length / 3), pochi = ord.slice(0, n3), tanti = ord.slice(-n3);
+      const f = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1).replace('.', ',');
+      return [{coppie: coppie.length, r: Math.round(rr * 100) / 100, per5: Math.round(b * 5 * 10) / 10, per5_txt: f(b * 5),
+        pochi_txt: f(d3.mean(pochi, (c) => c.var_mese)), tanti_txt: f(d3.mean(tanti, (c) => c.var_mese)),
+        pochi_ore: Math.round(d3.max(pochi, (c) => c.ore)), tanti_ore: Math.round(d3.min(tanti, (c) => c.ore)),
+        forza: Math.abs(rr) >= 0.5 ? 'forte' : Math.abs(rr) >= 0.3 ? 'media' : 'debole'}];
+    }
+  });
+
+  dash.calc('peso_corse', {
+    inputs: ['attivita', 'peso_giorni'],
+    title: 'Peso ed efficienza del cuore per corsa',
+    description: 'Ogni corsa con cardio (almeno 3 km, passo tra 4:15 e 7:30) con il peso della pesata più vicina entro 14 giorni; retta e correlazione tra peso ed efficienza.',
+    fn: (attivita, g) => {
+      if (!g.length) return [];
+      const pts = attivita.filter((r) => isRun(r) && +r.km >= 3 && ef(r) != null && r.minuti / r.km >= 4.25 && r.minuti / r.km <= 7.5).map((r) => {
+        const p = d3.least(g, (x) => Math.abs(pd(x.data) - pd(r.data)));
+        return p && Math.abs(pd(p.data) - pd(r.data)) / 864e5 <= 14 ? {id: r.id, data: r.data, kg: p.kg, ef: Math.round(ef(r) * 1000) / 1000, passo_txt: passoTxt(r.minuti / r.km), fc: r.fc_media, km: r.km} : null;
+      }).filter(Boolean);
+      if (pts.length < 5) return pts.map((p) => ({...p, a: null, b: null, r: null}));
+      const mx = d3.mean(pts, (p) => p.kg), my = d3.mean(pts, (p) => p.ef);
+      const sxy = d3.sum(pts, (p) => (p.kg - mx) * (p.ef - my)), sxx = d3.sum(pts, (p) => (p.kg - mx) ** 2), syy = d3.sum(pts, (p) => (p.ef - my) ** 2);
+      const b = sxy / sxx, a = my - b * mx, rr = Math.round(sxy / Math.sqrt(sxx * syy) * 100) / 100;
+      return pts.map((p) => ({...p, a, b, r: rr, per_kg_pct: Math.round(-b / my * 1000) / 10}));
     }
   });
 

@@ -27,6 +27,8 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sb-box button{font:inherit;font-size:15px;font-weight:600;padding:10px;border:0;border-radius:8px;background:var(--sr-k1);color:#04121c;cursor:pointer}
 .sb-box .err{color:var(--color-bad);min-height:1.2em}
 .sr-esci{width:auto;padding:0 12px;font-size:13px}
+.sr-stats.sei{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:720px){.sr-stats.sei{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sr-agg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--color-fg-muted);white-space:nowrap}
 .sr-agg b{color:var(--color-ok);font-weight:600}
 .sr-agg i{width:8px;height:8px;border-radius:50%;background:var(--color-ok);box-shadow:0 0 8px var(--color-ok);display:inline-block}
@@ -419,9 +421,10 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
   <section class="sr-sez" id="peso">
     <div class="sr-wrap">
       <div class="sr-sez-head"><span class="sr-num">05</span><h2>Peso</h2><span class="sr-tag tutti">salute</span></div>
-      <div class="sr-stats">
+      <div class="sr-stats sei">
         <div class="sr-stat"><span class="sr-cap">Ultimo peso</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="ultimo" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap"><span data-draw="p" data-fmt="data" data-source="peso_kpi" data-field="ultima_data" data-row="0">—</span> · BMI <span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="bmi" data-row="0">—</span></span></div>
         <div class="sr-stat"><span class="sr-cap">All'obiettivo di 85 kg</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="manca" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap">in <span data-draw="p" data-fmt="n0" data-source="peso_kpi" data-field="settimane" data-row="0">—</span> settimane: <span data-draw="p" data-fmt="n2" data-source="peso_kpi" data-field="a_settimana" data-row="0">—</span> kg/sett.</span></div>
+        <div class="sr-stat"><span class="sr-cap">A 85 kg, al ritmo attuale</span><span class="v" style="font-size:24px" data-draw="prev-stato"><span data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="prev_txt" data-row="0">—</span></span><span class="sr-cap" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="prev_nota" data-row="0">—</span></div>
         <div class="sr-stat"><span class="sr-cap">Tendenza ultimi 4 mesi</span><span class="v"><span data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="ritmo_txt" data-row="0">—</span> <span class="u">kg/mese</span></span><span class="sr-cap">dalla prima all'ultima pesata</span></div>
         <div class="sr-stat"><span class="sr-cap">Mezza stimata a 85 kg</span><span class="v" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="mezza_85" data-row="0">—</span><span class="sr-cap">oggi <span data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="mezza_ora" data-row="0">—</span> · circa <span data-draw="p" data-fmt="n0" data-source="peso_kpi" data-field="sec_per_kg" data-row="0">—</span> s per kg</span></div>
         <div class="sr-stat"><span class="sr-cap">Minimo e massimo</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="minimo" data-row="0">—</span><span class="u"> / </span><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="massimo" data-row="0">—</span></span><span class="sr-cap"><span data-draw="p" data-fmt="mese" data-source="peso_kpi" data-field="minimo_data" data-row="0">—</span> / <span data-draw="p" data-fmt="mese" data-source="peso_kpi" data-field="massimo_data" data-row="0">—</span></span></div>
@@ -445,6 +448,22 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           </div>
           <div class="sr-chart short dash-skeleton" data-draw="ch-vita" data-source="vita_kpi misure"></div>
           <p class="sr-cap" data-draw="v" data-fmt="txt" data-source="vita_kpi" data-field="lettura" data-row="0">Inserisci il giro vita in Forma → Le tue misure.</p>
+        </div>
+      </div>
+      <div class="sr-card" id="sport-peso-card" data-embeddable>
+        <div class="sr-head">
+          <div class="sr-head-t"><h2>Allenamento e peso</h2><span class="sr-tag tutti">tutti gli sport</span></div>
+          <span class="sr-pill">Legame <b data-draw="pl" data-fmt="txt" data-source="peso_legami" data-field="forza" data-row="0">—</b> · r = <b data-draw="pl" data-fmt="n2" data-source="peso_legami" data-field="r" data-row="0">—</b></span>
+        </div>
+        <div class="sr-chart dash-skeleton" data-draw="ch-sport-peso" data-source="peso_sport_mesi"></div>
+        <p class="sr-cap">Nel mese dopo una pesata il peso cambia in media di <b data-draw="pl" data-fmt="txt" data-source="peso_legami" data-field="pochi_txt" data-row="0">—</b> kg al mese se nei 30 giorni prima hai fatto fino a <span data-draw="pl" data-fmt="n0" data-source="peso_legami" data-field="pochi_ore" data-row="0">—</span> ore di sport, e di <b data-draw="pl" data-fmt="txt" data-source="peso_legami" data-field="tanti_txt" data-row="0">—</b> kg al mese se ne hai fatte almeno <span data-draw="pl" data-fmt="n0" data-source="peso_legami" data-field="tanti_ore" data-row="0">—</span> (un terzo delle pesate per gruppo). Ogni 5 ore di sport in più al mese: <b data-draw="pl" data-fmt="txt" data-source="peso_legami" data-field="per5_txt" data-row="0">—</b> kg al mese (su <span data-draw="pl" data-fmt="n0" data-source="peso_legami" data-field="coppie" data-row="0">—</span> coppie di pesate). È un legame, non una prova: nei mesi in cui ti alleni di più spesso mangi anche meglio. Il periodo segue il pulsante del grafico del peso.</p>
+      </div>
+      <div class="sr-grid2">
+        <div class="sr-card" id="peso-ef-card" data-embeddable>
+          <div class="sr-head-t"><h2>Peso ed efficienza del cuore</h2><span class="sr-tag corsa">corsa</span></div>
+          <div class="sr-legend"><span><i style="background:var(--sr-c-corsa);border-radius:50%"></i>Corse degli ultimi 12 mesi</span><span><i style="background:var(--cds-chart-muted);border-radius:50%"></i>Corse prima</span><span><i style="background:var(--cds-chart-reference);height:2px"></i>Tendenza</span></div>
+          <div class="sr-chart dash-skeleton" data-draw="ch-peso-ef" data-source="peso_corse"></div>
+          <p class="sr-cap">Ogni punto è una corsa con una pesata entro 14 giorni. Ogni kg in meno vale circa <b data-draw="pc" data-fmt="n1" data-source="peso_corse" data-field="per_kg_pct" data-row="0">—</b>% di efficienza (r = <span data-draw="pc" data-fmt="n2" data-source="peso_corse" data-field="r" data-row="0">—</span>: più è vicino a 0, più il legame è debole). Contano molto anche caldo, salita e stanchezza, quindi diventa più affidabile con più pesate.</p>
         </div>
         <div class="sr-card">
           <h2>Ultime pesate</h2>
@@ -528,9 +547,9 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js?v=20261221j"></script>
-<script src="sito/calcoli.js?v=20261221j"></script>
-<script src="sito/disegni.js?v=20261221j"></script>
-<script src="sito/sblocca.js?v=20261221j"></script>
+<script src="sito/motore.js?v=20261221n"></script>
+<script src="sito/calcoli.js?v=20261221n"></script>
+<script src="sito/disegni.js?v=20261221n"></script>
+<script src="sito/sblocca.js?v=20261221n"></script>
 </body>
 </html>
