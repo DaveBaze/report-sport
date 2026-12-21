@@ -2,7 +2,7 @@ name: Sincronizza Garmin
 
 on:
   schedule:
-    - cron: "0 6 * * 1"   # ogni lunedi' alle 6:00 UTC (7:00 in Italia d'inverno, 8:00 d'estate)
+    - cron: "0 20 * * *"  # ogni sera alle 20:00 UTC (21:00 in Italia d'inverno, 22:00 d'estate)
   workflow_dispatch:       # pulsante "Run workflow" per forzare l'aggiornamento
     inputs:
       giorni:
