@@ -526,6 +526,54 @@
     }
   });
 
+  // Peso: una pesata al giorno (la prima della giornata, di solito a digiuno), da Renpho e dalle misure inserite a mano
+  const PESO_OB = 85;
+  Object.assign(window.SR, {PESO_OB});
+  dash.calc('peso_giorni', {
+    inputs: ['peso', 'misure'],
+    title: 'Peso, una pesata al giorno',
+    description: 'Per ogni giorno la prima pesata (Renpho Health o misure inserite a mano), con la media delle pesate dei 30 giorni prima e la variazione dalla pesata precedente. Le percentuali di grasso della bilancia non sono usate.',
+    fn: (peso, misure) => {
+      const tutte = [...(peso || []).map((r) => ({data: r.data, ora: r.ora || '', kg: +r.kg, bmi: r.bmi})),
+        ...(misure || []).filter((m) => m.data && m.peso != null && m.peso !== '' && isFinite(+m.peso)).map((m) => ({data: m.data, ora: '', kg: +m.peso, bmi: null}))]
+        .filter((r) => r.kg > 30 && r.kg < 250).sort((a, b) => d3.ascending(a.data + a.ora, b.data + b.ora));
+      const giorni = Array.from(d3.group(tutte, (r) => r.data), ([data, v]) => ({data, ora: v[0].ora, kg: v[0].kg, bmi: v[0].bmi, pesate: v.length}));
+      return giorni.map((r, i) => {
+        const fin = giorni.filter((x) => x.data <= r.data && (pd(r.data) - pd(x.data)) / 864e5 < 30);
+        return {...r, media30: Math.round(d3.mean(fin, (x) => x.kg) * 10) / 10, diff: i ? Math.round((r.kg - giorni[i - 1].kg) * 10) / 10 : null};
+      });
+    }
+  });
+
+  dash.calc('peso_kpi', {
+    inputs: ['peso_giorni', 'stima'],
+    title: 'Peso: dove sei e quanto manca all\'obiettivo',
+    description: 'Ultimo peso, obiettivo di 85 kg per la mezza di Ginevra, kg a settimana necessari, tendenza degli ultimi 4 mesi (dalla prima all\'ultima pesata, in kg al mese), minimo e massimo, e mezza maratona stimata a 85 kg (regola pratica di circa 2 secondi al km per kg).',
+    fn: (g, stima) => {
+      if (!g.length) return [];
+      const u = g[g.length - 1], sett = Math.max(1, (pd(GARA) - oggi()) / 864e5 / 7), manca = Math.round((u.kg - PESO_OB) * 10) / 10;
+      const rec = g.filter((r) => (pd(u.data) - pd(r.data)) / 864e5 <= 120);
+      // variazione al mese tra la prima e l'ultima pesata degli ultimi 4 mesi (almeno 30 giorni di distanza)
+      const span = rec.length ? (pd(u.data) - pd(rec[0].data)) / 864e5 : 0;
+      const mese = span >= 30 ? Math.round((u.kg - rec[0].kg) / span * 30.4 * 10) / 10 : null;
+      const lo = d3.least(g, (r) => r.kg), hi = d3.greatest(g, (r) => r.kg), altezza = u.bmi ? Math.sqrt(u.kg / u.bmi) : null;
+      const out = {ultimo: u.kg, ultima_data: u.data, giorni_fa: Math.round((oggi() - pd(u.data)) / 864e5), bmi: u.bmi, obiettivo: PESO_OB, manca,
+        a_settimana: Math.round(Math.max(0, manca) / sett * 100) / 100, settimane: Math.round(sett), mese_90g: mese,
+        minimo: lo.kg, minimo_data: lo.data, massimo: hi.kg, massimo_data: hi.data, pesate: g.length,
+        bmi_obiettivo: altezza ? Math.round(PESO_OB / altezza ** 2 * 10) / 10 : null};
+      if (stima.length && manca > 0) {
+        // regola pratica: circa 2 secondi al km per ogni kg perso (se è grasso e non muscolo)
+        const t = tempoPer(stima[0].vo2max, MEZZA), t85 = t - manca * 2 * (MEZZA / 1000) / 60;
+        Object.assign(out, {mezza_ora: tempoTxt(t), mezza_85: tempoTxt(t85), mezza_85_passo: passoTxt(t85 / (MEZZA / 1000)), sec_per_kg: Math.round(2 * MEZZA / 1000)});
+      }
+      out.ritmo_txt = mese == null ? '—' : Math.abs(mese) < 0.2 ? '≈ 0' : (mese > 0 ? '+' : '−') + String(Math.abs(mese)).replace('.', ',');
+      out.consiglio = manca <= 0 ? 'Sei già all\'obiettivo: mantieni.' : out.a_settimana <= 0.5
+        ? 'Ritmo sostenibile: circa ' + String(out.a_settimana).replace('.', ',') + ' kg a settimana, compatibili con l\'allenamento se mangi abbastanza intorno alle corse.'
+        : 'Servirebbe più di mezzo kg a settimana: troppo mentre aumenti i km. Meglio puntare a un obiettivo più vicino.';
+      return [out];
+    }
+  });
+
   dash.calc('corse_tab', {
     inputs: ['attivita'],
     title: 'Tutte le corse con le statistiche',

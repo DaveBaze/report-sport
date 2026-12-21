@@ -348,6 +348,55 @@
       .on('pointerleave', () => { dots.attr('r', 3); F.tip.attr('hidden', true); });
   });
 
+  // peso: pesate, media di 30 giorni, obiettivo di 85 kg alla gara
+  dash.draw('p', cella('peso_kpi'));
+  SR.pesoVista = 'tutto';
+  document.querySelectorAll('[data-peso-vista]').forEach((b) => b.addEventListener('click', () => {
+    SR.pesoVista = b.dataset.pesoVista;
+    document.querySelectorAll('[data-peso-vista]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    dash.draw('ch-peso');
+  }));
+  dash.draw('ch-peso', (el) => {
+    const st = SR.pronto(el, ['peso_giorni', 'peso_kpi']); if (!st) return;
+    const tutti = st[0].data, k = st[1].data[0];
+    if (!tutti.length) { el.replaceChildren(); el.textContent = 'Nessuna pesata ancora.'; return; }
+    const fine = SR.pd(SR.GARA), da = SR.pesoVista === 'tutto' ? SR.pd(tutti[0].data) : new Date(Date.UTC(fine.getUTCFullYear() - 2, fine.getUTCMonth(), 1));
+    const pts = tutti.filter((r) => SR.pd(r.data) >= da);
+    const y0 = d3.scaleLinear().domain([Math.min(SR.PESO_OB, d3.min(pts, (r) => r.kg)) - 1, d3.max(pts, (r) => r.kg) + 1]).nice();
+    const ticks = y0.ticks(5);
+    const m = {t: 14, r: 84, b: 28, l: SR.larghezza(ticks.map(SR.f0)) + 14};
+    const F = SR.cornice(el, 280, m, 'Peso nel tempo con media di 30 giorni e obiettivo di ' + SR.PESO_OB + ' kg alla mezza di Ginevra');
+    const y = y0.range([F.ih, 0]), x = d3.scaleUtc().domain([da, fine]).range([0, F.iw]), tx = (r) => SR.pd(r.data);
+    SR.griglia(F, y, ticks, SR.f0);
+    const anni = d3.utcYear.range(d3.utcYear.ceil(da), fine);
+    (anni.length >= 2 ? anni : d3.utcMonth.range(d3.utcMonth.ceil(da), fine, 3)).forEach((d) => F.g.append('text').attr('x', x(d)).attr('y', F.ih + 18).attr('text-anchor', 'middle')
+      .text(anni.length >= 2 ? d.getUTCFullYear() : SR.MESI[d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2)));
+    // obiettivo
+    F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', y(SR.PESO_OB)).attr('y2', y(SR.PESO_OB));
+    F.g.append('text').attr('x', F.iw + 10).attr('y', y(SR.PESO_OB)).attr('dy', '0.32em').text('obiettivo ' + SR.PESO_OB);
+    // percorso verso l'obiettivo, dall'ultima pesata al giorno della gara
+    const u = tutti[tutti.length - 1];
+    F.g.append('line').attr('x1', x(tx(u))).attr('y1', y(u.kg)).attr('x2', x(fine)).attr('y2', y(SR.PESO_OB))
+      .style('stroke', dash.colors[3]).attr('stroke-width', 2).attr('stroke-dasharray', '2 5').attr('stroke-linecap', 'round');
+    F.g.append('circle').attr('cx', x(fine)).attr('cy', y(SR.PESO_OB)).attr('r', 5).style('fill', dash.colors[3]);
+    F.g.append('text').attr('x', x(fine)).attr('y', y(SR.PESO_OB) - 12).attr('text-anchor', 'middle').text('Ginevra');
+    // media di 30 giorni, interrotta sulle pause di oltre 60 giorni
+    const segm = []; pts.forEach((r, i) => { if (!i || (tx(r) - tx(pts[i - 1])) / 864e5 > 60) segm.push([]); segm[segm.length - 1].push(r); });
+    segm.forEach((sg) => F.g.append('path').datum(sg).attr('fill', 'none').style('stroke', dash.colors[1]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+      .attr('d', d3.line().x((r) => x(tx(r))).y((r) => y(r.media30))));
+    const dots = F.g.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (r) => x(tx(r))).attr('cy', (r) => y(r.kg)).attr('r', 3.5)
+      .style('fill', dash.colors[1]).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+    F.g.append('text').attr('x', x(tx(u)) + 8).attr('y', y(u.kg)).attr('dy', '0.32em').style('fill', 'var(--color-fg)').text(SR.f1(u.kg) + ' kg');
+    F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
+      .on('pointermove', (evt) => {
+        const [px] = d3.pointer(evt); const d = d3.least(pts, (p) => Math.abs(x(tx(p)) - px));
+        dots.attr('r', (p) => (p === d ? 6 : 3.5));
+        SR.mostra(el, F.tip, evt, SR.dataTxt(d.data) + (d.ora ? ' · ' + d.ora : ''), [['Peso ' + SR.f1(d.kg) + ' kg', dash.colors[1]], ['Media 30 giorni ' + SR.f1(d.media30) + ' kg'],
+          [d.diff == null ? 'Prima pesata' : (d.diff > 0 ? '+' : '') + SR.f1(d.diff) + ' kg dalla pesata prima'], [k ? SR.f1(d.kg - SR.PESO_OB) + ' kg sopra l\'obiettivo' : '']].filter((r) => r[0]));
+      })
+      .on('pointerleave', () => { dots.attr('r', 3.5); F.tip.attr('hidden', true); });
+  });
+
   // tabelle
   const tabella = (el, righe, celle, chiave) => {
     el.replaceChildren();
@@ -361,6 +410,13 @@
   const nn = (v, f) => (v == null ? '—' : f(v));
   const vuota = (el, testo) => { el.replaceChildren(); const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.className = 'muted'; td.textContent = testo; tr.append(td); el.append(tr); };
 
+  dash.draw('t-peso', (el) => {
+    const s = dash.data('peso_giorni'); if (s.status !== 'ok') { el.replaceChildren(); return; }
+    if (!s.data.length) { vuota(el, 'Nessuna pesata ancora.'); return; }
+    tabella(el, s.data.slice(-8).reverse(), [[(r) => SR.dataTxt(r.data), 'd'], [(r) => r.ora || '—', 'n'], [(r) => SR.f1(r.kg), 'n'],
+      [(r, td) => { if (r.diff != null && Math.abs(r.diff) >= 0.3) td.className += r.diff < 0 ? ' pos' : ' neg'; return r.diff == null ? '—' : (r.diff > 0 ? '+' : '') + SR.f1(r.diff); }, 'n'],
+      [(r) => SR.f1(r.media30), 'n'], [(r) => nn(r.bmi, SR.f1), 'n']], 'data');
+  });
   dash.draw('t-segnalazioni', (el) => {
     const s = dash.data('segnalazioni'); if (s.status !== 'ok') { el.replaceChildren(); return; }
     if (!s.data.length) { vuota(el, 'Nessuna attività da controllare.'); return; }
