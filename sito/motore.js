@@ -55,6 +55,7 @@
     avvia(dati) {
       sorgenti.attivita = dati.attivita;
       sorgenti.battiti = dati.battiti;
+      sorgenti.peso = dati.peso || [];
       pronto = true;
       Object.keys(cache).forEach((k) => delete cache[k]);
       tutti();

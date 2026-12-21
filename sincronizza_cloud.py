@@ -94,7 +94,7 @@ def main():
     print(f"Attivita' trovate su Garmin dal {da}: {len(elenco)}")
     print(f"NUOVE: {nuove}")
     if nuove or gia != set(dati.get("scaricate", [])):
-        cripta.salva({"attivita": att["rows"], "battiti": bat["rows"], "scaricate": sorted(gia)}, password)
+        cripta.salva({**dati, "attivita": att["rows"], "battiti": bat["rows"], "scaricate": sorted(gia)}, password)  # tiene anche peso e altro
         print("Dati criptati aggiornati.")
 
 
