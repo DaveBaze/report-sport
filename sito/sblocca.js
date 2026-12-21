@@ -20,6 +20,35 @@
     return {dati: JSON.parse(testo), aggiornato: f.aggiornato};
   }
 
+  // Quando sono cambiati i dati e quando GitHub ha controllato Garmin l'ultima volta, in ora locale
+  const quando = (d) => {
+    if (!d || isNaN(d)) return '—';
+    const ora = d.toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
+    const g = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((g(new Date()) - g(d)) / 864e5);
+    return (diff === 0 ? 'oggi' : diff === 1 ? 'ieri' : d.toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})) + ' alle ' + ora;
+  };
+  const daUtc = (t) => (t ? new Date(t.replace(' UTC', 'Z').replace(' ', 'T')) : null);
+  function mostraAggiornato(aggiornato) {
+    const dati = daUtc(aggiornato);
+    document.querySelectorAll('[data-aggiornato]').forEach((el) => { el.textContent = quando(dati); });
+    const metti = (testo, vecchio, titolo) => document.querySelectorAll('[data-controllo]').forEach((el) => {
+      el.textContent = testo;
+      const box = el.closest('.sr-agg'); if (box) { box.classList.toggle('vecchio', vecchio); if (titolo) box.title = titolo; }
+    });
+    metti(quando(dati), dati && Date.now() - dati > 3 * 864e5);
+    fetch('https://api.github.com/repos/DaveBaze/report-sport/actions/workflows/sincronizza.yml/runs?per_page=1&status=completed')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const run = j && j.workflow_runs && j.workflow_runs[0]; if (!run) return;
+        const t = new Date(run.updated_at), ok = run.conclusion === 'success';
+        metti(quando(t) + (ok ? '' : ' (non riuscito)'), !ok || Date.now() - t > 2 * 864e5,
+          'Ultimo controllo di Garmin: ' + t.toLocaleString('it-IT') + (ok ? '' : ' - non riuscito') + '. Dati cambiati: ' + quando(dati) + '.');
+      })
+      .catch(() => {});
+  }
+  window.mostraAggiornato = mostraAggiornato;
+
   async function prova(password, daRicordo) {
     errore.textContent = '';
     form.querySelector('button').disabled = true;
@@ -27,7 +56,7 @@
       const {dati, aggiornato} = await decifra(password);
       if (ricorda.checked && !daRicordo) localStorage.setItem(RICORDA, password);
       schermo.hidden = true;
-      document.querySelectorAll('[data-aggiornato]').forEach((el) => { el.textContent = aggiornato || '—'; });
+      mostraAggiornato(aggiornato);
       window.Motore.avvia(dati);
       if (location.hash) setTimeout(() => { const s = document.getElementById(location.hash.slice(1)); if (s) s.scrollIntoView(); }, 200);
     } catch (e) {

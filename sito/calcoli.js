@@ -485,28 +485,30 @@
         const rr = battiti.filter((x) => x.id === id), tot = d3.sum(rr, (x) => x.minuti);
         if (!tot) return null;
         const quota = (lo, hi) => Math.round(d3.sum(rr.filter((x) => (x.bpm + 2.5) / max >= lo && (x.bpm + 2.5) / max < hi), (x) => x.minuti) / tot * 100);
-        return {z2: quota(0.6, 0.7), sopra: quota(0.7, 9)};
+        return {z2: quota(0.6, 0.7), z3: quota(0.7, 0.8), z4: quota(0.8, 9), sopra: quota(0.7, 9)};
       };
       return conEf.slice(-5).reverse().map((r) => {
         const i = conEf.indexOf(r), e = ef(r), prec = conEf.slice(Math.max(0, i - 4), i), mp = prec.length ? d3.mean(prec, ef) : null;
         const k = km28(r), att = a + b * k, z = zone(r.id), passo = r.minuti / r.km;
         const vsAtt = Math.round((e / att - 1) * 100), vsPrec = mp ? Math.round((e / mp - 1) * 100) : null;
-        const parti = [vsAtt >= 3 ? 'Meglio di quanto ci si aspetta con i km che stai facendo' : vsAtt <= -3 ? 'Sotto le attese per i km che stai facendo' : 'In linea con quanto ti stai allenando'];
+        const vol = k < 0.5 ? 'quando non corri da 4 settimane' : 'con ' + String(r1(k)).replace('.', ',') + ' km nelle 4 settimane prima';
+        const parti = [vsAtt >= 3 ? 'Cuore più efficiente di quanto di solito hai ' + vol + ' (' + (vsAtt > 0 ? '+' : '') + vsAtt + '%)'
+          : vsAtt <= -3 ? 'Cuore meno efficiente di quanto di solito hai ' + vol + ' (' + vsAtt + '%)' : 'Efficienza in linea con quanto ti stai allenando'];
         if (vsPrec != null) parti.push(vsPrec >= 3 ? 'in crescita rispetto alle corse prima' : vsPrec <= -3 ? 'in calo rispetto alle corse prima' : 'stabile rispetto alle corse prima');
-        if (z && z.sopra >= 50 && passo > facile) parti.push(z.sopra + '% del tempo sopra Z2 a ritmo da fondo: rallenta per restare in Z2');
+        if (z && z.sopra >= 50 && passo > facile) parti.push('quasi tutta sopra Z2 a ritmo da fondo: rallenta');
         else if (z && z.z2 >= 50) parti.push('corsa facile fatta bene, in Z2');
         const j = corse.indexOf(r), pr = j > 0 ? corse[j - 1] : null;
         const riposo = pr ? giorniTra(pr.data, r.data) : null, serviva = pr ? oreRecupero(pr, fcRip, max) : null;
         const rec = pr ? (riposo * 24 >= serviva ? 'ok' : riposo * 24 >= 0.75 * serviva ? 'quasi' : 'poco') : null;
         if (rec === 'poco') parti.push('poco riposo dalla corsa prima (' + riposo + ' g, ne servivano circa ' + serviva + ' h)' + (vsPrec != null && vsPrec <= -3 ? ': il calo può venire da lì' : ''));
         else if (rec === 'quasi') parti.push('riposo al limite dalla corsa prima (' + riposo + ' g su circa ' + serviva + ' h)');
-        else if (riposo != null && riposo >= 14) parti.push(riposo + ' giorni senza correre prima: più che recuperato, ma lunghe pause fanno perdere forma');
+        else if (riposo != null && riposo >= 14) parti.push(riposo + ' giorni di pausa prima: recuperato, ma pause lunghe fanno perdere forma');
         const altri = pr ? attivita.filter((x) => !isRun(x) && x.data >= pr.data && x.data < r.data && giorniTra(x.data, r.data) <= 1) : [];
         if (altri.length) parti.push('il giorno prima: ' + altri.map((x) => x.sport).join(', '));
         return {id: r.id, data: r.data, km: r.km, passo_txt: passoTxt(passo), fc_media: r.fc_media, ef: r3(e),
           riposo_g: riposo, serviva_h: serviva, recupero: rec, recupero_dopo_h: oreRecupero(r, fcRip, max),
           vs_media: Math.round((e / my - 1) * 100), vs_prec: vsPrec, km28: r1(k), atteso: r3(att), vs_atteso: vsAtt,
-          z2_pct: z ? z.z2 : null, sopra_z2_pct: z ? z.sopra : null, commento: parti.join('; ') + '.'};
+          z2_pct: z ? z.z2 : null, z3_pct: z ? z.z3 : null, z4_pct: z ? z.z4 : null, sopra_z2_pct: z ? z.sopra : null, commento: parti.join('; ') + '.'};
       });
     }
   });

@@ -27,6 +27,12 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sb-box button{font:inherit;font-size:15px;font-weight:600;padding:10px;border:0;border-radius:8px;background:var(--sr-k1);color:#04121c;cursor:pointer}
 .sb-box .err{color:var(--color-bad);min-height:1.2em}
 .sr-esci{width:auto;padding:0 12px;font-size:13px}
+.sr-agg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--color-fg-muted);white-space:nowrap}
+.sr-agg b{color:var(--color-ok);font-weight:600}
+.sr-agg i{width:8px;height:8px;border-radius:50%;background:var(--color-ok);box-shadow:0 0 8px var(--color-ok);display:inline-block}
+.sr-agg.vecchio b{color:var(--color-warn)}.sr-agg.vecchio i{background:var(--color-warn);box-shadow:0 0 8px var(--color-warn)}
+.sr-nav .sr-agg{margin-right:var(--cds-gap-sm)}
+@media (max-width:620px){.sr-nav .sr-agg{display:none}}
 </style>
 </head>
 <body>
@@ -161,6 +167,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
   <nav class="sr-nav" aria-label="Sezioni">
     <div class="sr-wrap">
       <span class="sr-brand"><i></i>Corsa · Ginevra 2027</span>
+      <span class="sr-agg" title="Ultimo controllo di Garmin"><i></i>Aggiornato <b data-controllo>—</b></span>
       <div class="sr-links">
         <button type="button" data-vai="panoramica">Panoramica</button>
         <button type="button" data-vai="forma-oggi">Forma</button>
@@ -176,11 +183,12 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
     <div class="sr-wrap">
       <div class="sr-top">
         <div>
-          <span class="sr-eyebrow">Report personale di corsa · dati Strava e Garmin fino al <span data-draw="k" data-fmt="data" data-source="kpi" data-field="ultima_data" data-row="0">—</span></span>
+          <span class="sr-eyebrow">Report personale di corsa · dati Strava e Garmin</span>
           <h1>Verso la mezza di Ginevra</h1>
           <div class="sr-chips-stato">
             <span class="sr-pill"><span class="sr-dot" data-draw="stato-dot" data-source="forma" data-field="pct" data-row="0"></span><span data-draw="stato-nome">—</span></span>
             <span class="sr-pill">Obiettivo <b data-draw="obiettivo" data-cosa="passo">—</b>/km · <b data-draw="obiettivo" data-cosa="tempo">—</b></span>
+            <span class="sr-pill sr-agg"><i></i>Controllato Garmin <b data-controllo>—</b> · ultima corsa <b data-draw="k" data-fmt="data" data-source="kpi" data-field="ultima_data" data-row="0">—</b></span>
             <span class="sr-pill">Ultime 12 sett.: <b data-draw="f" data-fmt="n1" data-source="forma" data-field="ora_km_sett" data-row="0">—</b>&nbsp;km/sett., il <b data-draw="f" data-fmt="n0" data-source="forma" data-field="pct" data-row="0">—</b>% del tuo top</span>
           </div>
         </div>
@@ -371,10 +379,10 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           <h2>Le ultime corse, commentate</h2>
           <span class="sr-pill">Tendenza: <b data-draw="cs" data-fmt="txt" data-source="cuore_sintesi" data-field="tendenza" data-row="0">—</b></span>
         </div>
-        <p class="sr-cap">Efficienza = metri al minuto diviso battito medio: più è alta, meglio è. "Attesa" è quella che di solito hai con i km corsi nelle 4 settimane prima. In media le ultime 5 sono <b data-draw="cs" data-fmt="pct" data-source="cuore_sintesi" data-field="vs_media" data-row="0">—</b>% rispetto alla tua media e <b data-draw="cs" data-fmt="pct" data-source="cuore_sintesi" data-field="vs_atteso" data-row="0">—</b>% rispetto all'attesa.</p>
+        <p class="sr-cap">Efficienza = metri al minuto diviso battito medio: più è alta, meglio è. <b>vs attesa</b> confronta l'efficienza della corsa con quella che di solito hai quando corri tanti km quanti ne avevi fatti nelle 4 settimane prima: chi corre poco ha un'efficienza più bassa, quindi è un confronto alla pari con il tuo allenamento. Z2, Z3, Z4–5: quota del tempo in ogni zona cardio. In media le ultime 5 sono <b data-draw="cs" data-fmt="pct" data-source="cuore_sintesi" data-field="vs_atteso" data-row="0">—</b>% rispetto all'attesa e <b data-draw="cs" data-fmt="pct" data-source="cuore_sintesi" data-field="vs_media" data-row="0">—</b>% rispetto alla tua media di sempre.</p>
         <div class="sr-tw">
           <table data-source="cuore_ultime" data-row-key="id">
-            <thead><tr><th data-field="data">Data</th><th class="n" data-field="km">Km</th><th class="n" data-field="passo_txt">Passo</th><th class="n" data-field="fc_media">FC</th><th class="n" data-field="ef">Efficienza</th><th class="n" data-field="vs_media">vs media</th><th class="n" data-field="vs_prec">vs 4 prima</th><th class="n" data-field="km28">Km 4 sett.</th><th class="n" data-field="vs_atteso">vs attesa</th><th class="n" data-field="sopra_z2_pct">Sopra Z2</th><th class="n" data-field="riposo_g">Riposo prima</th><th class="n" data-field="serviva_h">Ne servivano</th><th class="n" data-field="recupero_dopo_h">Recupero dopo</th><th data-field="commento">Commento</th></tr></thead>
+            <thead><tr><th data-field="data">Data</th><th class="n" data-field="km">Km</th><th class="n" data-field="passo_txt">Passo</th><th class="n" data-field="fc_media">FC</th><th class="n" data-field="ef">Efficienza</th><th class="n" data-field="vs_atteso">vs attesa</th><th class="n" data-field="z2_pct">Z2</th><th class="n" data-field="z3_pct">Z3</th><th class="n" data-field="z4_pct">Z4–5</th><th class="n" data-field="riposo_g">Riposo prima</th><th class="n" data-field="recupero_dopo_h">Recupero dopo</th><th data-field="commento">Commento</th></tr></thead>
             <tbody data-draw="t-cuore-ultime"></tbody>
           </table>
         </div>
@@ -468,14 +476,14 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
     </div>
   </section>
 
-  <footer class="sr-foot"><div class="sr-wrap sr-head"><p class="sr-cap">Dati da Strava e Garmin, aggiornati il <span data-aggiornato>—</span>. Ultima corsa: <span data-draw="k" data-fmt="data" data-source="kpi" data-field="ultima_data" data-row="0">—</span>. I dati sono criptati e si aprono solo con la password.</p><button type="button" class="sr-chiudi sr-esci" id="esci">Esci</button></div></footer>
+  <footer class="sr-foot"><div class="sr-wrap sr-head"><p class="sr-cap">Dati da Strava e Garmin: cambiati l'ultima volta <span data-aggiornato>—</span>, ultimo controllo di Garmin <span data-controllo>—</span>. Ultima corsa: <span data-draw="k" data-fmt="data" data-source="kpi" data-field="ultima_data" data-row="0">—</span>. I dati sono criptati e si aprono solo con la password.</p><button type="button" class="sr-chiudi sr-esci" id="esci">Esci</button></div></footer>
 </div>
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js"></script>
-<script src="sito/calcoli.js"></script>
-<script src="sito/disegni.js"></script>
-<script src="sito/sblocca.js"></script>
+<script src="sito/motore.js?v=20261221c"></script>
+<script src="sito/calcoli.js?v=20261221c"></script>
+<script src="sito/disegni.js?v=20261221c"></script>
+<script src="sito/sblocca.js?v=20261221c"></script>
 </body>
 </html>

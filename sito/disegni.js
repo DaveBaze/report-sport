@@ -390,11 +390,12 @@
   dash.draw('t-cuore-ultime', (el) => {
     const s = dash.data('cuore_ultime'); if (s.status !== 'ok') { el.replaceChildren(); return; }
     if (!s.data.length) { vuota(el, 'Servono almeno 6 corse con cardio.'); return; }
+    const pc = (v) => (v == null ? '—' : v + '%');
     tabella(el, s.data, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => SR.f1(r.km), 'n'], [(r) => r.passo_txt, 'n'], [(r) => nn(r.fc_media, SR.f0), 'n'],
-      [(r) => SR.f2(r.ef), 'n'], [(r, td) => { colore(td, r.vs_media, 3); return segno(r.vs_media); }, 'n'], [(r, td) => { colore(td, r.vs_prec, 3); return segno(r.vs_prec); }, 'n'],
-      [(r) => SR.f1(r.km28), 'n'], [(r, td) => { colore(td, r.vs_atteso, 3); return segno(r.vs_atteso); }, 'n'], [(r) => (r.sopra_z2_pct == null ? '—' : r.sopra_z2_pct + '%'), 'n'],
+      [(r) => SR.f2(r.ef), 'n'], [(r, td) => { colore(td, r.vs_atteso, 3); return segno(r.vs_atteso); }, 'n'],
+      [(r) => pc(r.z2_pct), 'n'], [(r) => pc(r.z3_pct), 'n'], [(r) => pc(r.z4_pct), 'n'],
       [(r, td) => { if (r.recupero) td.className += r.recupero === 'ok' ? ' pos' : ' neg'; return r.riposo_g == null ? '—' : r.riposo_g + ' g' + (r.recupero === 'ok' ? ' ✓' : r.recupero ? ' !' : ''); }, 'n'],
-      [(r) => (r.serviva_h == null ? '—' : r.serviva_h + ' h'), 'n'], [(r) => r.recupero_dopo_h + ' h', 'n'], [(r) => r.commento, 'c']], 'id');
+      [(r) => r.recupero_dopo_h + ' h', 'n'], [(r) => r.commento, 'c']], 'id');
   });
   dash.draw('t-dettaglio', (el) => {
     const s = dash.data('corse_tab'); if (s.status !== 'ok' || !SR.sel) { el.replaceChildren(); return; }
