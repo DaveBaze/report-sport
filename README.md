@@ -6,7 +6,7 @@ I dati (attività e battito) sono **criptati** in `dati/dati.enc` (AES-256-GCM, 
 
 ## Aggiornamento
 
-Ogni lunedì il workflow **Sincronizza Garmin** scarica le attività nuove dalla Garmin Personal API, le aggiunge ai dati criptati e salva il file nel repository. GitHub Pages pubblica poi il sito aggiornato.
+Ogni sera alle 21 (22 con l'ora legale) il workflow **Sincronizza Garmin** scarica le attività nuove dalla Garmin Personal API, le aggiunge ai dati criptati e salva il file nel repository. GitHub Pages pubblica poi il sito aggiornato.
 
 Per forzare l'aggiornamento: scheda **Actions** → **Sincronizza Garmin** → **Run workflow** (funziona anche dall'app GitHub sul telefono).
 

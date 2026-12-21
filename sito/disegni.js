@@ -74,7 +74,7 @@
   const COL = {corsa: dash.colors[0], bici: dash.colors[1], nuoto: dash.colors[2], altro: dash.colors[3]};
   document.querySelectorAll('.sr').forEach((root) => { for (const [k, v] of Object.entries(COL)) root.style.setProperty('--sr-c-' + k, v); });
   // zone: colori ben distinti, dal blu del recupero al rosso del massimo
-  const COL_ZONE = [dash.colors[0], dash.colors[5] || dash.colors[2], dash.colors[3], dash.colors[1], dash.colors[7] || dash.colors[4]];
+  const COL_ZONE = ['#4a8cff', '#3ddc97', '#ecd94f', '#ff9a3d', '#ff4f6d'];
 
   // conto alla rovescia verso la gara
   dash.draw('conto', (el) => {

@@ -28,7 +28,7 @@
   const tutti = () => Object.keys(draws).forEach(esegui);
 
   window.dash = {
-    colors: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+    colors: ['#2fb8ec', '#ff7f9e', '#5fe3a1', '#e9df5c', '#c08cf5', '#f59b4c', '#7f8cff', '#4fd6d0'],
     calc: (id, o) => { calcs[id] = o; },
     loader() {},
     data,
