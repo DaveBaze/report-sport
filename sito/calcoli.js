@@ -574,6 +574,28 @@
     }
   });
 
+  dash.calc('vita_kpi', {
+    inputs: ['misure', 'peso_giorni'],
+    title: 'Giro vita',
+    description: 'Giro vita dalle misure inserite a mano, con il peso del giorno più vicino (entro 7 giorni), variazione dalla prima misura, rapporto vita/altezza (altezza ricavata da peso e BMI della bilancia) e una lettura insieme al peso.',
+    fn: (misure, pesi) => {
+      const v = (misure || []).filter((m) => m.data && m.vita_cm != null && m.vita_cm !== '' && isFinite(+m.vita_cm)).sort((a, b) => d3.ascending(a.data, b.data));
+      if (!v.length) return [];
+      const vicino = (d) => { const p = d3.least(pesi, (x) => Math.abs(pd(x.data) - pd(d))); return p && Math.abs(pd(p.data) - pd(d)) / 864e5 <= 7 ? p : null; };
+      const serie = v.map((m) => { const p = vicino(m.data); return {data: m.data, cm: +m.vita_cm, kg: p ? p.kg : null}; });
+      const a = serie[0], u = serie[serie.length - 1], conBmi = [...pesi].reverse().find((x) => x.bmi);
+      const altezza = conBmi ? Math.sqrt(conBmi.kg / conBmi.bmi) * 100 : null;
+      const dv = Math.round((u.cm - a.cm) * 10) / 10, dk = a.kg != null && u.kg != null ? Math.round((u.kg - a.kg) * 10) / 10 : null;
+      const txt = (x) => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1).replace('.', ','));
+      let lettura = serie.length < 2 ? 'Prima misura salvata: rifalla tra un mese, sempre allo stesso modo.'
+        : dv <= -1 && (dk == null || dk <= 0) ? 'Giro vita in calo: stai perdendo grasso, soprattutto quello addominale.'
+        : dk != null && dk <= -1 && dv > -0.5 ? 'Il peso scende ma il giro vita no: potresti perdere acqua o muscolo. Mangia abbastanza proteine e non tagliare troppo.'
+        : dv >= 1 ? 'Giro vita in salita: controlla alimentazione e costanza degli allenamenti.' : 'Giro vita stabile.';
+      return [{ultimo: u.cm, ultima_data: u.data, primo: a.cm, prima_data: a.data, diff: dv, diff_txt: txt(dv), diff_peso_txt: txt(dk), misure: serie.length,
+        vita_altezza: altezza ? Math.round(u.cm / altezza * 100) / 100 : null, lettura, serie}];
+    }
+  });
+
   dash.calc('corse_tab', {
     inputs: ['attivita'],
     title: 'Tutte le corse con le statistiche',

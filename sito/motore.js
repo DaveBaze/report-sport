@@ -43,8 +43,8 @@
     use: async (cosa) => cosa === 'user'
       ? {id: async () => 'io'}
       : {doc: (percorso) => ({set: async (riga) => {
-          const id = percorso.split('/').pop(), righe = leggiMisure().filter((r) => r.id !== id);
-          righe.push({id, ...riga});
+          const id = percorso.split('/').pop(), prima = leggiMisure().find((r) => r.id === id) || {}, righe = leggiMisure().filter((r) => r.id !== id);
+          righe.push({...prima, id, ...riga});  // stesso giorno: aggiunge i campi nuovi senza perdere gli altri
           localStorage.setItem(CHIAVE_MISURE, JSON.stringify(righe));
           Object.keys(cache).forEach((k) => delete cache[k]);
           tutti();
