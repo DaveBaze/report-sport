@@ -321,11 +321,12 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
         </div>
         <div class="sr-card" id="misure-card" data-embeddable>
           <h2>Le tue misure</h2>
-          <p class="sr-cap">Battito a riposo, peso e VO2max dell'orologio non sono nei dati Garmin: inseriscili qui. Restano salvati solo in questo browser.</p>
+          <p class="sr-cap">Battito a riposo, giro vita e VO2max dell'orologio non sono nei dati Garmin: inseriscili qui. Giro vita: metro all'altezza dell'ombelico, al mattino, una volta al mese. Restano salvati solo in questo browser.</p>
           <form class="sr-form" id="form-misure">
             <label>Data<input type="date" name="data" required></label>
             <label>Battito a riposo<input type="number" name="fc_riposo" min="30" max="110" step="1"></label>
             <label>Peso (kg)<input type="number" name="peso" min="30" max="200" step="0.1"></label>
+            <label>Giro vita (cm)<input type="number" name="vita_cm" min="50" max="160" step="0.5"></label>
             <label>VO2max orologio<input type="number" name="vo2max_orologio" min="20" max="90" step="0.1"></label>
             <label>Battito massimo<input type="number" name="fc_max" min="140" max="230" step="1"></label>
             <button type="submit">Salva</button>
@@ -334,7 +335,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           <p class="sr-cap" id="misure-ko" hidden>Non è stato possibile salvare la misura.</p>
           <div class="sr-tw">
             <table data-source="misure" data-row-key="id">
-              <thead><tr><th data-field="data">Data</th><th class="n" data-field="fc_riposo">Riposo</th><th class="n" data-field="peso">Peso</th><th class="n" data-field="vo2max_orologio">VO2max</th><th class="n" data-field="fc_max">Max</th></tr></thead>
+              <thead><tr><th data-field="data">Data</th><th class="n" data-field="fc_riposo">Riposo</th><th class="n" data-field="peso">Peso</th><th class="n" data-field="vita_cm">Vita</th><th class="n" data-field="vo2max_orologio">VO2max</th><th class="n" data-field="fc_max">Max</th></tr></thead>
               <tbody data-draw="t-misure"></tbody>
             </table>
           </div>
@@ -435,6 +436,16 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           <div class="sr-chart dash-skeleton" data-draw="ch-peso" data-source="peso_giorni peso_kpi"></div>
           <p class="sr-cap" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="consiglio" data-row="0">—</p>
         </div>
+        <div class="sr-card" id="vita-card" data-embeddable>
+          <h2>Giro vita</h2>
+          <div class="sr-trio">
+            <div><span class="sr-cap">Ultima misura</span><span class="v"><span data-draw="v" data-fmt="n1" data-source="vita_kpi" data-field="ultimo" data-row="0">—</span> <span class="u">cm</span></span><span class="sr-cap" data-draw="v" data-fmt="data" data-source="vita_kpi" data-field="ultima_data" data-row="0">—</span></div>
+            <div><span class="sr-cap">Dalla prima misura</span><span class="v"><span data-draw="v" data-fmt="txt" data-source="vita_kpi" data-field="diff_txt" data-row="0">—</span> <span class="u">cm</span></span><span class="sr-cap">peso <span data-draw="v" data-fmt="txt" data-source="vita_kpi" data-field="diff_peso_txt" data-row="0">—</span> kg</span></div>
+            <div><span class="sr-cap">Rapporto vita/altezza</span><span class="v" data-draw="v" data-fmt="n2" data-source="vita_kpi" data-field="vita_altezza" data-row="0">—</span><span class="sr-cap">sano sotto 0,50</span></div>
+          </div>
+          <div class="sr-chart short dash-skeleton" data-draw="ch-vita" data-source="vita_kpi misure"></div>
+          <p class="sr-cap" data-draw="v" data-fmt="txt" data-source="vita_kpi" data-field="lettura" data-row="0">Inserisci il giro vita in Forma → Le tue misure.</p>
+        </div>
         <div class="sr-card">
           <h2>Ultime pesate</h2>
           <div class="sr-tw">
@@ -517,9 +528,9 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js?v=20261221h"></script>
-<script src="sito/calcoli.js?v=20261221h"></script>
-<script src="sito/disegni.js?v=20261221h"></script>
-<script src="sito/sblocca.js?v=20261221h"></script>
+<script src="sito/motore.js?v=20261221j"></script>
+<script src="sito/calcoli.js?v=20261221j"></script>
+<script src="sito/disegni.js?v=20261221j"></script>
+<script src="sito/sblocca.js?v=20261221j"></script>
 </body>
 </html>

@@ -192,7 +192,7 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = new FormData(form), riga = {data: f.get('data')};
-      ['fc_riposo', 'peso', 'vo2max_orologio', 'fc_max'].forEach((k) => { const v = f.get(k); if (v !== '' && v != null) riga[k] = Number(v); });
+      ['fc_riposo', 'peso', 'vita_cm', 'vo2max_orologio', 'fc_max'].forEach((k) => { const v = f.get(k); if (v !== '' && v != null) riga[k] = Number(v); });
       let ok = !!riga.data && Object.keys(riga).length > 1;
       if (ok) {
         try {
@@ -202,7 +202,7 @@
       }
       document.querySelectorAll('#misure-ok').forEach((p) => { p.hidden = !ok; });
       document.querySelectorAll('#misure-ko').forEach((p) => { p.hidden = ok; });
-      if (ok) ['fc_riposo', 'peso', 'vo2max_orologio', 'fc_max'].forEach((k) => { const i = form.querySelector(`input[name="${k}"]`); if (i) i.value = ''; });
+      if (ok) ['fc_riposo', 'peso', 'vita_cm', 'vo2max_orologio', 'fc_max'].forEach((k) => { const i = form.querySelector(`input[name="${k}"]`); if (i) i.value = ''; });
     });
   });
 
@@ -410,6 +410,32 @@
   const nn = (v, f) => (v == null ? '—' : f(v));
   const vuota = (el, testo) => { el.replaceChildren(); const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.className = 'muted'; td.textContent = testo; tr.append(td); el.append(tr); };
 
+  // giro vita: punti delle misure con linea, senza asse a zero (conta la variazione)
+  dash.draw('v', cella('vita_kpi'));
+  dash.draw('ch-vita', (el) => {
+    const s = dash.data('vita_kpi'); if (s.status !== 'ok') return;
+    el.classList.remove('dash-skeleton');
+    const pts = s.data.length ? s.data[0].serie : [];
+    if (pts.length < 2) { el.replaceChildren(); const p = document.createElement('p'); p.className = 'sr-cap'; p.textContent = pts.length ? 'Serve almeno una seconda misura per il grafico.' : 'Nessuna misura del giro vita ancora.'; el.append(p); el.style.minHeight = '0'; return; }
+    el.style.minHeight = '';
+    const y0 = d3.scaleLinear().domain([d3.min(pts, (r) => r.cm) - 2, d3.max(pts, (r) => r.cm) + 2]).nice(), ticks = y0.ticks(4);
+    const m = {t: 12, r: 16, b: 28, l: SR.larghezza(ticks.map(SR.f0)) + 14};
+    const F = SR.cornice(el, 200, m, 'Giro vita nel tempo');
+    const y = y0.range([F.ih, 0]), tx = (r) => SR.pd(r.data), x = d3.scaleUtc().domain(d3.extent(pts, tx)).range([0, F.iw]);
+    SR.griglia(F, y, ticks, SR.f0);
+    x.ticks(4).forEach((d) => F.g.append('text').attr('x', x(d)).attr('y', F.ih + 18).attr('text-anchor', 'middle').text(SR.MESI[d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2)));
+    F.g.append('path').datum(pts).attr('fill', 'none').style('stroke', dash.colors[4]).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(tx(r))).y((r) => y(r.cm)));
+    const dots = F.g.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (r) => x(tx(r))).attr('cy', (r) => y(r.cm)).attr('r', 4)
+      .style('fill', dash.colors[4]).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+    F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
+      .on('pointermove', (evt) => {
+        const [px] = d3.pointer(evt); const d = d3.least(pts, (p) => Math.abs(x(tx(p)) - px));
+        dots.attr('r', (p) => (p === d ? 6 : 4));
+        SR.mostra(el, F.tip, evt, SR.dataTxt(d.data), [['Giro vita ' + SR.f1(d.cm) + ' cm', dash.colors[4]], [d.kg != null ? 'Peso quel giorno ' + SR.f1(d.kg) + ' kg' : 'Nessuna pesata vicina']]);
+      })
+      .on('pointerleave', () => { dots.attr('r', 4); F.tip.attr('hidden', true); });
+  });
+
   dash.draw('t-peso', (el) => {
     const s = dash.data('peso_giorni'); if (s.status !== 'ok') { el.replaceChildren(); return; }
     if (!s.data.length) { vuota(el, 'Nessuna pesata ancora.'); return; }
@@ -439,7 +465,7 @@
     const s = dash.data('misure'); if (s.status !== 'ok') { el.replaceChildren(); return; }
     if (!s.data.length) { vuota(el, 'Nessuna misura ancora.'); return; }
     const righe = [...s.data].sort((a, b) => d3.descending(a.data, b.data));
-    tabella(el, righe, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => nn(r.fc_riposo, SR.f0), 'n'], [(r) => nn(r.peso, SR.f1), 'n'], [(r) => nn(r.vo2max_orologio, SR.f1), 'n'], [(r) => nn(r.fc_max, SR.f0), 'n']], 'id');
+    tabella(el, righe, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => nn(r.fc_riposo, SR.f0), 'n'], [(r) => nn(r.peso, SR.f1), 'n'], [(r) => nn(r.vita_cm, SR.f1), 'n'], [(r) => nn(r.vo2max_orologio, SR.f1), 'n'], [(r) => nn(r.fc_max, SR.f0), 'n']], 'id');
   });
   const segno = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + v + '%');
   const colore = (td, v, soglia) => { if (v != null && Math.abs(v) >= soglia) td.className += v > 0 ? ' pos' : ' neg'; };
