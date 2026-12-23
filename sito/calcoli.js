@@ -20,7 +20,6 @@
   const ef = (r) => (r.fc_media && +r.minuti > 0) ? (r.km * 1000 / r.minuti) / r.fc_media : null;
   const f2 = loc.format(',.2f'), f1 = loc.format(',.1f');
   window.SR = {MESI, loc, pd, iso, passoTxt, dataTxt, meseTxt, f0: loc.format(',.0f'), f1, f2, modo: 'settimana', anni: null};
-  window.SR.livello = (pct) => pct == null ? null : pct < 25 ? 'fermo' : pct < 60 ? 'calo' : pct < 90 ? 'base' : 'top';
 
   dash.calc('settimane', {
     inputs: ['attivita'],
@@ -103,10 +102,10 @@
   });
 
   dash.calc('forma', {
-    inputs: ['settimane'],
-    title: 'Ultime 12 settimane e periodo migliore',
-    description: 'Km medi a settimana nelle ultime 12 settimane e nelle 12 settimane consecutive con più km.',
-    fn: (settimane) => {
+    inputs: ['settimane', 'attivita'],
+    title: 'Stato di allenamento: ultimi 14 giorni, 12 settimane e periodo migliore',
+    description: 'Km medi a settimana negli ultimi 14 giorni, nelle 4 settimane prima, nelle ultime 12 settimane e nelle 12 settimane consecutive con più km. Lo stato guarda sia il livello sia la direzione.',
+    fn: (settimane, attivita) => {
       if (settimane.length < 12) return [];
       let best = -1, bi = 0;
       for (let i = 0; i + 12 <= settimane.length; i++) {
@@ -114,7 +113,12 @@
         if (s > best) { best = s; bi = i; }
       }
       const top = r1(best / 12), ora = r1(d3.sum(settimane.slice(-12), (w) => w.km) / 12);
-      return [{ora_km_sett: ora, top_km_sett: top, pct: top ? Math.round(ora / top * 100) : null,
+      const pct = top ? Math.round(ora / top * 100) : null;
+      // km a settimana tra "da" e "a" giorni fa (oggi = 0)
+      const media = (da, a) => r1(d3.sum(attivita.filter((r) => { const g = (oggi() - pd(r.data)) / 864e5; return isRun(r) && g >= da && g < a; }), (r) => +r.km) / (a - da) * 7);
+      const rec = media(0, 14), prima = media(14, 42);
+      const stato = rec === 0 ? 'fermo' : rec < 0.7 * prima ? 'calo' : pct >= 85 ? 'top' : rec >= 5 && rec >= 1.3 * prima ? 'ripresa' : pct >= 50 ? 'base' : rec < 5 ? 'fermo' : 'costante';
+      return [{ora_km_sett: ora, top_km_sett: top, pct, rec_km_sett: rec, prima_km_sett: prima, stato,
         top_inizio: settimane[bi].settimana, top_fine: iso(d3.utcDay.offset(pd(settimane[bi + 11].settimana), 6))}];
     }
   });
