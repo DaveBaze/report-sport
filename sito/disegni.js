@@ -217,8 +217,8 @@
     });
   });
 
-  const LIVELLI = {fermo: ['Fermo o quasi', '--color-bad'], calo: ['In calo', '--color-warn'], base: ['Buona base', '--color-ok'], top: ['Al top', '--color-ok']};
-  const livello = () => { const s = dash.data('forma'); return s.status === 'ok' && s.data.length ? SR.livello(s.data[0].pct) : null; };
+  const LIVELLI = {fermo: ['Fermo o quasi', '--color-bad'], ripresa: ['In ripresa', '--color-ok'], costante: ['Costante, volume basso', '--color-warn'], calo: ['In calo', '--color-warn'], base: ['Buona base', '--color-ok'], top: ['Al top', '--color-ok']};
+  const livello = () => { const s = dash.data('forma'); return s.status === 'ok' && s.data.length ? s.data[0].stato : null; };
   dash.draw('stato-nome', (el) => { const l = livello(); el.textContent = l ? 'Stato: ' + LIVELLI[l][0] : '—'; });
   dash.draw('stato-dot', (el) => { const l = livello(); el.style.background = l ? `var(${LIVELLI[l][1]})` : 'var(--color-border-line)'; });
 
