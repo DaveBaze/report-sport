@@ -38,20 +38,28 @@
     setLink: (id) => { try { history.replaceState(null, '', '#' + id); } catch (e) { /* niente */ } }
   };
 
-  // le misure inserite a mano restano in questo browser
+  function mettiMisure(righe) {
+    localStorage.setItem(CHIAVE_MISURE, JSON.stringify(righe));
+    Object.keys(cache).forEach((k) => delete cache[k]);
+    tutti();
+  }
+
+  // le misure inserite a mano: subito in questo browser, poi criptate online (misure.js)
   window.claude = {
     use: async (cosa) => cosa === 'user'
       ? {id: async () => 'io'}
       : {doc: (percorso) => ({set: async (riga) => {
           const id = percorso.split('/').pop(), prima = leggiMisure().find((r) => r.id === id) || {}, righe = leggiMisure().filter((r) => r.id !== id);
-          righe.push({...prima, id, ...riga});  // stesso giorno: aggiunge i campi nuovi senza perdere gli altri
-          localStorage.setItem(CHIAVE_MISURE, JSON.stringify(righe));
-          Object.keys(cache).forEach((k) => delete cache[k]);
-          tutti();
+          righe.push({...prima, id, ...riga, mod: new Date().toISOString()});  // stesso giorno: aggiunge i campi nuovi senza perdere gli altri
+          mettiMisure(righe);
+          if (window.Misure) window.Misure.sincronizza();
         }})}
   };
 
   window.Motore = {
+    misure: leggiMisure,
+    mettiMisure,
+    svuotaMisure: () => localStorage.removeItem(CHIAVE_MISURE),
     avvia(dati) {
       sorgenti.attivita = dati.attivita;
       sorgenti.battiti = dati.battiti;
