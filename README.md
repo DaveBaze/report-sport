@@ -23,6 +23,7 @@ Per forzare l'aggiornamento: scheda **Actions** → **Sincronizza Garmin** → *
 - `sincronizza_cloud.py`: scarica da Garmin e aggiorna `dati/dati.enc`.
 - `aggiungi_corse.py`: legge i file FIT/GPX (km, tempi, battito, minuti per fascia di battito).
 - `cripta.py`: cifratura; da terminale crea `dati/dati.enc` dallo storico in chiaro (che non va mai nel repository).
+- `sito/misure.js`: misure inserite a mano, criptate in `dati/misure.enc`. Per salvarle dal sito serve un token GitHub con il solo permesso Contents su questo repository, che resta nel browser.
 
 ## Quando la chiave Garmin scade
 

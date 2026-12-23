@@ -463,7 +463,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
       </div>
       <div class="sr-card" id="misure-card" data-embeddable>
           <h2>Le tue misure</h2>
-          <p class="sr-cap">Battito a riposo, giro vita e VO2max dell'orologio non sono nei dati Garmin: inseriscili qui. Giro vita: metro all'altezza dell'ombelico, al mattino, una volta al mese. Restano salvati solo in questo browser.</p>
+          <p class="sr-cap">Battito a riposo, giro vita e VO2max dell'orologio non sono nei dati Garmin: inseriscili qui. Giro vita: metro all'altezza dell'ombelico, al mattino, una volta al mese.</p>
           <form class="sr-form" id="form-misure">
             <label>Data<input type="date" name="data" required></label>
             <label>Battito a riposo<input type="number" name="fc_riposo" min="30" max="110" step="1"></label>
@@ -474,6 +474,16 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
             <button type="submit">Salva</button>
           </form>
           <p class="sr-cap" id="misure-ok" hidden>Misura salvata.</p>
+          <div class="sr-head"><p class="sr-cap" id="misure-stato" role="status"></p><button type="button" class="sr-chip" id="misure-scollega" hidden>Scollega GitHub</button></div>
+          <details id="misure-collega" hidden>
+            <summary>Collega GitHub per salvare da questo dispositivo</summary>
+            <ol class="sr-cap">
+              <li>Apri <a href="https://github.com/settings/personal-access-tokens/new?name=report-sport-misure&amp;description=Salva+le+misure+dal+sito&amp;contents=write" target="_blank" rel="noopener">la pagina dei token di GitHub</a>.</li>
+              <li>In "Repository access" scegli "Only select repositories" e solo <b>report-sport</b>. In "Permissions" serve soltanto <b>Contents: Read and write</b>.</li>
+              <li>Crea il token e incollalo qui. Resta solo in questo browser: non finisce nel repository.</li>
+            </ol>
+            <form class="sr-form" id="form-token"><label>Token<input type="password" name="token" required autocomplete="off" placeholder="github_pat_…"></label><button type="submit">Collega</button></form>
+          </details>
           <p class="sr-cap" id="misure-ko" hidden>Non è stato possibile salvare la misura.</p>
           <div class="sr-tw">
             <table data-source="misure" data-row-key="id">
@@ -554,9 +564,10 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js?v=20261223a"></script>
-<script src="sito/calcoli.js?v=20261223a"></script>
-<script src="sito/disegni.js?v=20261223a"></script>
-<script src="sito/sblocca.js?v=20261223a"></script>
+<script src="sito/motore.js?v=20261223c"></script>
+<script src="sito/calcoli.js?v=20261223c"></script>
+<script src="sito/disegni.js?v=20261223c"></script>
+<script src="sito/misure.js?v=20261223c"></script>
+<script src="sito/sblocca.js?v=20261223c"></script>
 </body>
 </html>

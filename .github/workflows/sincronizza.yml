@@ -43,5 +43,6 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add dati/dati.enc
             git commit -m "Dati aggiornati da Garmin"
+            git pull --rebase  # nel frattempo il sito potrebbe aver salvato una misura
             git push
           fi

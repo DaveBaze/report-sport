@@ -58,6 +58,7 @@
       schermo.hidden = true;
       mostraAggiornato(aggiornato);
       window.Motore.avvia(dati);
+      window.Misure.avvia(password);
       if (location.hash) setTimeout(() => { const s = document.getElementById(location.hash.slice(1)); if (s) s.scrollIntoView(); }, 200);
     } catch (e) {
       if (daRicordo) localStorage.removeItem(RICORDA);
@@ -70,7 +71,7 @@
   }
 
   form.addEventListener('submit', (e) => { e.preventDefault(); if (campo.value) prova(campo.value, false); });
-  document.querySelectorAll('#esci').forEach((b) => b.addEventListener('click', () => { localStorage.removeItem(RICORDA); location.reload(); }));
+  document.querySelectorAll('#esci').forEach((b) => b.addEventListener('click', () => { localStorage.removeItem(RICORDA); window.Misure.esci(); location.reload(); }));
   const salvata = localStorage.getItem(RICORDA);
   if (salvata) { ricorda.checked = true; prova(salvata, true); } else { campo.focus(); }
 })();
