@@ -27,6 +27,8 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sb-box button{font:inherit;font-size:15px;font-weight:600;padding:10px;border:0;border-radius:8px;background:var(--sr-k1);color:#04121c;cursor:pointer}
 .sb-box .err{color:var(--color-bad);min-height:1.2em}
 .sr-esci{width:auto;padding:0 12px;font-size:13px}
+.sr-coppia{align-items:stretch}.sr-coppia>.sr-card{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:var(--cds-gap-sm)}
+.sr td.avviso{color:var(--color-warn)}
 .sr-stats.sei{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:720px){.sr-stats.sei{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sr-agg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--color-fg-muted);white-space:nowrap}
@@ -173,11 +175,11 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
       <div class="sr-links">
         <button type="button" data-vai="panoramica">Panoramica</button>
         <button type="button" data-vai="forma-oggi">Forma</button>
-        <button type="button" data-vai="piano">Piano</button>
         <button type="button" data-vai="cuore">Cuore</button>
+        <button type="button" data-vai="piano">Piano</button>
         <button type="button" data-vai="peso">Peso</button>
-        <button type="button" data-vai="controlli">Da controllare</button>
         <button type="button" data-vai="storico">Storico</button>
+        <button type="button" data-vai="controlli">Da controllare</button>
       </div>
     </div>
   </nav>
@@ -203,7 +205,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
         <div class="sr-stat corsa" id="kpi-vo2" data-embeddable><span class="sr-cap">VO2max stimato</span><span class="v" data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</span><span class="sr-cap">Per l'obiettivo serve <span data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_obiettivo" data-row="0">—</span></span></div>
         <div class="sr-stat corsa" id="kpi-cuore" data-embeddable><span class="sr-cap">Efficienza del cuore, ultime 4 corse</span><span class="v" data-draw="c" data-fmt="n2" data-source="cuore" data-field="ora_ef" data-row="0">—</span><span class="sr-cap">Il tuo massimo <span data-draw="c" data-fmt="n2" data-source="cuore" data-field="top_ef" data-row="0">—</span></span></div>
         <div class="sr-stat" id="kpi-riposo" data-embeddable><span class="sr-cap">Battito a riposo</span><span class="v"><span data-draw="s" data-fmt="n0" data-source="stima" data-field="fc_riposo" data-row="0">—</span> <span class="u">bpm</span></span><span class="sr-cap" data-draw="s" data-fmt="fonte-riposo" data-source="stima" data-field="fc_riposo_data" data-row="0">—</span></div>
-        <div class="sr-stat" id="kpi-peso" data-embeddable><span class="sr-cap">Peso</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="ultimo" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap">Obiettivo 85 · mancano <span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="manca" data-row="0">—</span> kg</span></div>
+        <div class="sr-stat" id="kpi-peso" data-embeddable><span class="sr-cap">Peso</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="ultimo" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap"><span data-draw="p" data-fmt="data" data-source="peso_kpi" data-field="ultima_data" data-row="0">—</span><span data-draw="se-obiettivo" hidden> · mancano <span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="manca" data-row="0">—</span> kg</span></span></div>
       </div>
       <p class="sr-cap">Tutti i numeri sono di <span class="sr-tag corsa">corsa</span>, tranne dove c'è l'etichetta <span class="sr-tag tutti">tutti gli sport</span>.</p>
     </div>
@@ -216,20 +218,21 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
       <div class="sr-card sr-strip" id="dal-piano" data-embeddable>
         <span class="sr-tag corsa">corsa</span>
         <span class="sr-eyebrow">Dall'inizio del piano</span>
-        <span class="sr-strip-big"><span data-draw="p" data-fmt="n1" data-source="dal_piano" data-field="corsa_km" data-row="0">—</span> <span class="u">km</span></span>
+        <span class="sr-strip-big"><span data-draw="dp" data-fmt="n1" data-source="dal_piano" data-field="corsa_km" data-row="0">—</span> <span class="u">km</span></span>
         <span class="sr-strip-sep"></span>
-        <span class="sr-strip-v"><b data-draw="p" data-fmt="n0" data-source="dal_piano" data-field="corse" data-row="0">—</b> <span class="u">corse</span></span>
-        <span class="sr-strip-v"><b data-draw="p" data-fmt="txt" data-source="dal_piano" data-field="tempo_txt" data-row="0">—</b> <span class="u">in movimento</span></span>
-        <span class="sr-strip-v"><b data-draw="p" data-fmt="txt" data-source="dal_piano" data-field="passo_txt" data-row="0">—</b> <span class="u">/km di media</span></span>
-        <span class="sr-strip-v"><b data-draw="p" data-fmt="n1" data-source="dal_piano" data-field="lungo" data-row="0">—</b> <span class="u">km la più lunga</span></span>
-        <span class="sr-cap">dal <span data-draw="p" data-fmt="data" data-source="dal_piano" data-field="dal" data-row="0">—</span></span>
+        <span class="sr-strip-v"><b data-draw="dp" data-fmt="n0" data-source="dal_piano" data-field="corse" data-row="0">—</b> <span class="u">corse</span></span>
+        <span class="sr-strip-v"><b data-draw="dp" data-fmt="txt" data-source="dal_piano" data-field="tempo_txt" data-row="0">—</b> <span class="u">in movimento</span></span>
+        <span class="sr-strip-v"><b data-draw="dp" data-fmt="txt" data-source="dal_piano" data-field="passo_txt" data-row="0">—</b> <span class="u">/km di media</span></span>
+        <span class="sr-strip-v"><b data-draw="dp" data-fmt="n1" data-source="dal_piano" data-field="lungo" data-row="0">—</b> <span class="u">km la più lunga</span></span>
+        <span class="sr-cap">dal <span data-draw="dp" data-fmt="data" data-source="dal_piano" data-field="dal" data-row="0">—</span></span>
       </div>
 
-      <div class="sr-grid2">
+      <div class="sr-grid2 sr-coppia">
         <div class="sr-card" id="giorni-card" data-embeddable>
           <div class="sr-head-t"><h2>Questa settimana e la scorsa</h2><span class="sr-tag corsa">corsa</span></div>
-          <div class="sr-legend"><span><i style="background:var(--sr-c-corsa)"></i>Questa settimana</span><span><i style="background:var(--cds-chart-muted)"></i>Settimana scorsa</span></div>
+          <div class="sr-legend" data-draw="legenda-zone" data-source="zone_limiti"></div>
           <div class="sr-chart short dash-skeleton" data-draw="ch-giorni" data-source="giorni"></div>
+          <p class="sr-cap">Altezza: km. Colori: tempo in ogni zona. In tinta tenue la settimana scorsa.</p>
         </div>
         <div class="sr-card" id="zone-card" data-embeddable>
           <div class="sr-head">
@@ -242,7 +245,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           </div>
           <div class="sr-legend" data-draw="legenda-zone" data-source="zone_limiti"></div>
           <div class="sr-chart short dash-skeleton" data-draw="ch-zone" data-source="zone"></div>
-          <p class="sr-cap">Minuti per zona. Il fondo va fatto in Z2; Z4 e Z5 sono le sedute di qualità.</p>
+          <p class="sr-cap">Altezza: minuti. Il fondo va fatto in Z2; Z4 e Z5 sono le sedute di qualità.</p>
         </div>
       </div>
 
@@ -310,75 +313,12 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
         </div>
         <p class="sr-cap">Dalle ultime <span data-draw="s" data-fmt="n0" data-source="stima" data-field="corse_usate" data-row="0">—</span> corse con cardio (<span data-draw="s" data-fmt="data" data-source="stima" data-field="dal" data-row="0">—</span> – <span data-draw="s" data-fmt="data" data-source="stima" data-field="al" data-row="0">—</span>), battito massimo <span data-draw="s" data-fmt="n0" data-source="stima" data-field="fc_max" data-row="0">—</span> bpm (<span data-draw="s" data-fmt="txt" data-source="stima" data-field="fc_max_fonte" data-row="0">—</span>).</p>
       </div>
-      <div class="sr-grid2">
-        <div class="sr-card" id="obiettivo-card" data-embeddable>
-          <h2>Quanto manca per <span data-draw="obiettivo" data-cosa="passo">—</span>/km</h2>
-          <p class="sr-lead">Serve un VO2max di circa <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_obiettivo" data-row="0">—</b>, oggi sei a <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</b>: mancano <b data-draw="s" data-fmt="n1" data-source="stima" data-field="manca" data-row="0">—</b> punti. Nella tua mezza migliore (<span data-draw="s" data-fmt="data" data-source="stima" data-field="mezza_migliore_data" data-row="0">—</span>, <span data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_migliore_passo" data-row="0">—</span>/km) eri a <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_mezza_migliore" data-row="0">—</b>.</p>
-          <div class="sr-tw">
-            <table data-source="ritmi" data-row-key="zona">
-              <thead><tr><th data-field="zona">Ritmo</th><th class="n" data-field="oggi">Oggi /km</th><th class="n" data-field="obiettivo">Obiettivo /km</th><th data-field="uso">A cosa serve</th></tr></thead>
-              <tbody data-draw="t-ritmi"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="sr-card" id="misure-card" data-embeddable>
-          <h2>Le tue misure</h2>
-          <p class="sr-cap">Battito a riposo, giro vita e VO2max dell'orologio non sono nei dati Garmin: inseriscili qui. Giro vita: metro all'altezza dell'ombelico, al mattino, una volta al mese. Restano salvati solo in questo browser.</p>
-          <form class="sr-form" id="form-misure">
-            <label>Data<input type="date" name="data" required></label>
-            <label>Battito a riposo<input type="number" name="fc_riposo" min="30" max="110" step="1"></label>
-            <label>Peso (kg)<input type="number" name="peso" min="30" max="200" step="0.1"></label>
-            <label>Giro vita (cm)<input type="number" name="vita_cm" min="50" max="160" step="0.5"></label>
-            <label>VO2max orologio<input type="number" name="vo2max_orologio" min="20" max="90" step="0.1"></label>
-            <label>Battito massimo<input type="number" name="fc_max" min="140" max="230" step="1"></label>
-            <button type="submit">Salva</button>
-          </form>
-          <p class="sr-cap" id="misure-ok" hidden>Misura salvata.</p>
-          <p class="sr-cap" id="misure-ko" hidden>Non è stato possibile salvare la misura.</p>
-          <div class="sr-tw">
-            <table data-source="misure" data-row-key="id">
-              <thead><tr><th data-field="data">Data</th><th class="n" data-field="fc_riposo">Riposo</th><th class="n" data-field="peso">Peso</th><th class="n" data-field="vita_cm">Vita</th><th class="n" data-field="vo2max_orologio">VO2max</th><th class="n" data-field="fc_max">Max</th></tr></thead>
-              <tbody data-draw="t-misure"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sr-sez" id="piano">
-    <div class="sr-wrap">
-      <div class="sr-sez-head"><span class="sr-num">03</span><h2>Piano mezza di Ginevra</h2><span class="sr-tag corsa">corsa</span></div>
-      <div class="sr-card" id="piano-card" data-embeddable>
-        <div class="sr-head">
-          <div class="sr-now">
-            <span class="sr-cap">Questa settimana, dal <span data-draw="g" data-fmt="data" data-source="piano_info" data-field="ora_settimana" data-row="0">—</span> · fatti <span data-draw="g" data-fmt="n1" data-source="piano_info" data-field="ora_fatto" data-row="0">—</span> km</span>
-            <p class="sr-lead"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_km" data-row="0">—</b> km in <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_uscite" data-row="0">—</b> uscite, la più lunga di <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_lungo" data-row="0">—</b> km. <span data-draw="g" data-fmt="txt" data-source="piano_info" data-field="ora_chiave" data-row="0">—</span>.</p>
-          </div>
-          <span class="sr-pill"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="settimane_mancanti" data-row="0">—</b>&nbsp;settimane alla gara</span>
-        </div>
-        <div class="sr-tw">
-          <table data-source="piano" data-row-key="settimana">
-            <thead><tr><th data-field="n">#</th><th data-field="settimana">Dal</th><th data-field="fase">Fase</th><th class="n" data-field="km">Km</th><th class="n" data-field="uscite">Uscite</th><th class="n" data-field="lungo">Lungo</th><th data-field="chiave">Seduta chiave</th><th class="n" data-field="fatto">Fatti</th></tr></thead>
-            <tbody data-draw="t-piano"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="sr-card" id="regole-card">
-        <h2>Le regole del piano</h2>
-        <ul class="sr-steps">
-          <li>Circa l'80% dei km al ritmo facile, in Z2: devi poter parlare. Una sola seduta di qualità a settimana, due nelle ultime settimane.</li>
-          <li>Mai più del 10% di km in più rispetto alla settimana prima. Ogni quarta settimana si scarica.</li>
-          <li>Settimane 8 e 16: test di 5 km e 10 km a tutta, che aggiornano stime e ritmi.</li>
-          <li>Se un dolore peggiora correndo, o due corse di fila hanno il battito alto per la velocità, fai una settimana facile.</li>
-        </ul>
-      </div>
     </div>
   </section>
 
   <section class="sr-sez" id="cuore">
     <div class="sr-wrap">
-      <div class="sr-sez-head"><span class="sr-num">04</span><h2>Cuore e ritorno in forma</h2><span class="sr-tag corsa">corsa</span></div>
+      <div class="sr-sez-head"><span class="sr-num">03</span><h2>Cuore e ritorno in forma</h2><span class="sr-tag corsa">corsa</span></div>
       <div class="sr-card" id="ultime-cuore-card" data-embeddable>
         <div class="sr-head">
           <h2>Le ultime corse, commentate</h2>
@@ -392,7 +332,6 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           </table>
         </div>
         <p class="sr-cap"><b>Recupero dopo l'ultima corsa</b> (<span data-draw="rc" data-fmt="data" data-source="recupero" data-field="data" data-row="0">—</span>): circa <b data-draw="rc" data-fmt="n0" data-source="recupero" data-field="ore" data-row="0">—</b> ore, pronto per una corsa impegnativa dal <b data-draw="rc" data-fmt="data" data-source="recupero" data-field="pronto" data-row="0">—</b>. Oggi: <span data-draw="rc" data-fmt="txt" data-source="recupero" data-field="stato" data-row="0">—</span>.</p>
-        <p class="sr-cap"><b>Come si calcola il recupero.</b> Ogni corsa ha un carico (TRIMP di Banister): minuti di corsa × quanto eri vicino al massimo tra battito a riposo e battito massimo, pesato in modo che i minuti ad alto battito contino molto di più. Le ore di recupero sono il carico × 0,4, tra 12 e 96 ore: una corsa facile di 50 minuti chiede circa 24 ore, una mezza tirata 3–4 giorni. "Riposo prima" sono i giorni dalla corsa precedente: ✓ se bastavano per le ore che quella chiedeva, ! se erano meno. È una stima simile a quella degli orologi, ma non tiene conto di sonno, stress e degli altri sport (questi sono solo segnalati nel commento se fatti il giorno prima).</p>
       </div>
       <div class="sr-grid2">
         <div class="sr-card" id="cuore-card" data-embeddable>
@@ -418,15 +357,61 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
     </div>
   </section>
 
+  <section class="sr-sez" id="piano">
+    <div class="sr-wrap">
+      <div class="sr-sez-head"><span class="sr-num">04</span><h2>Piano mezza di Ginevra</h2><span class="sr-tag corsa">corsa</span></div>
+      <div class="sr-card" id="piano-card" data-embeddable>
+        <div class="sr-head">
+          <div class="sr-now">
+            <span class="sr-cap">Questa settimana, dal <span data-draw="g" data-fmt="data" data-source="piano_info" data-field="ora_settimana" data-row="0">—</span> · fatti <b data-draw="g" data-fmt="n1" data-source="piano_info" data-field="ora_fatto" data-row="0">—</b> km in <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_corse" data-row="0">—</b> corse</span>
+            <p class="sr-lead"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_km" data-row="0">—</b> km in <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_uscite" data-row="0">—</b> uscite, la più lunga di <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_lungo" data-row="0">—</b> km. <span data-draw="g" data-fmt="txt" data-source="piano_info" data-field="ora_chiave" data-row="0">—</span>.</p>
+            <p class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="lettura" data-row="0">—</p>
+          </div>
+          <div class="sr-chips"><span class="sr-pill"><span class="sr-dot" data-draw="piano-dot" data-source="piano_info"></span><b data-draw="g" data-fmt="txt" data-source="piano_info" data-field="verdetto" data-row="0">—</b></span>
+          <span class="sr-pill"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="settimane_mancanti" data-row="0">—</b>&nbsp;settimane alla gara</span></div>
+        </div>
+        <div class="sr-tw">
+          <table data-source="piano" data-row-key="settimana">
+            <thead><tr><th data-field="n">#</th><th data-field="settimana">Dal</th><th data-field="fase">Fase</th><th class="n" data-field="km">Km</th><th class="n" data-field="uscite">Uscite</th><th class="n" data-field="lungo">Lungo</th><th data-field="chiave">Seduta chiave</th><th class="n" data-field="fatto">Fatti</th><th data-field="esito">Esito</th></tr></thead>
+            <tbody data-draw="t-piano"></tbody>
+          </table>
+        </div>
+        <div class="sr-head"><p class="sr-cap">I km si adattano a quelli che corri davvero nelle ultime 3 settimane; tra parentesi il piano iniziale, quando cambia.</p>
+          <button type="button" class="sr-chip" id="piano-tutto">Mostra tutte le 21 settimane</button></div>
+      </div>
+      <div class="sr-grid2">
+        <div class="sr-card" id="obiettivo-card" data-embeddable>
+          <h2>Quanto manca per <span data-draw="obiettivo" data-cosa="passo">—</span>/km</h2>
+          <p class="sr-lead">Serve un VO2max di circa <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_obiettivo" data-row="0">—</b>, oggi sei a <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</b>: mancano <b data-draw="s" data-fmt="n1" data-source="stima" data-field="manca" data-row="0">—</b> punti. Nella tua mezza migliore (<span data-draw="s" data-fmt="data" data-source="stima" data-field="mezza_migliore_data" data-row="0">—</span>, <span data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_migliore_passo" data-row="0">—</span>/km) eri a <b data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_mezza_migliore" data-row="0">—</b>.</p>
+          <div class="sr-tw">
+            <table data-source="ritmi" data-row-key="zona">
+              <thead><tr><th data-field="zona">Ritmo</th><th class="n" data-field="oggi">Oggi /km</th><th class="n" data-field="obiettivo">Obiettivo /km</th><th data-field="uso">A cosa serve</th></tr></thead>
+              <tbody data-draw="t-ritmi"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="sr-card" id="regole-card">
+          <h2>Le regole del piano</h2>
+          <ul class="sr-steps">
+            <li>Circa l'80% dei km al ritmo facile, in Z2: devi poter parlare. Una sola seduta di qualità a settimana, due nelle ultime settimane.</li>
+            <li>Mai più del 10% di km in più rispetto alla settimana prima. Ogni quarta settimana si scarica.</li>
+            <li>Settimane 8 e 16: test di 5 km e 10 km a tutta, che aggiornano stime e ritmi.</li>
+            <li>Se un dolore peggiora correndo, o due corse di fila hanno il battito alto per la velocità, fai una settimana facile.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="sr-sez" id="peso">
     <div class="sr-wrap">
-      <div class="sr-sez-head"><span class="sr-num">05</span><h2>Peso</h2><span class="sr-tag tutti">salute</span></div>
+      <div class="sr-sez-head"><span class="sr-num">05</span><h2>Peso e misure</h2><span class="sr-tag tutti">salute</span></div>
       <div class="sr-stats sei">
         <div class="sr-stat"><span class="sr-cap">Ultimo peso</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="ultimo" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap"><span data-draw="p" data-fmt="data" data-source="peso_kpi" data-field="ultima_data" data-row="0">—</span> · BMI <span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="bmi" data-row="0">—</span></span></div>
-        <div class="sr-stat"><span class="sr-cap">All'obiettivo di 85 kg</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="manca" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap">in <span data-draw="p" data-fmt="n0" data-source="peso_kpi" data-field="settimane" data-row="0">—</span> settimane: <span data-draw="p" data-fmt="n2" data-source="peso_kpi" data-field="a_settimana" data-row="0">—</span> kg/sett.</span></div>
-        <div class="sr-stat"><span class="sr-cap">A 85 kg, al ritmo attuale</span><span class="v" style="font-size:24px" data-draw="prev-stato"><span data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="prev_txt" data-row="0">—</span></span><span class="sr-cap" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="prev_nota" data-row="0">—</span></div>
+        <div class="sr-stat" data-draw="se-obiettivo" hidden><span class="sr-cap">All'obiettivo di <span data-draw="p" data-fmt="n0" data-source="peso_kpi" data-field="obiettivo" data-row="0">—</span> kg</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="manca" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap">in <span data-draw="p" data-fmt="n0" data-source="peso_kpi" data-field="settimane" data-row="0">—</span> settimane: <span data-draw="p" data-fmt="n2" data-source="peso_kpi" data-field="a_settimana" data-row="0">—</span> kg/sett.</span></div>
+        <div class="sr-stat" data-draw="se-obiettivo" hidden><span class="sr-cap">Obiettivo raggiunto, al ritmo attuale</span><span class="v" style="font-size:24px" data-draw="prev-stato"><span data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="prev_txt" data-row="0">—</span></span><span class="sr-cap" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="prev_nota" data-row="0">—</span></div>
         <div class="sr-stat"><span class="sr-cap">Tendenza ultimi 4 mesi</span><span class="v"><span data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="ritmo_txt" data-row="0">—</span> <span class="u">kg/mese</span></span><span class="sr-cap">dalla prima all'ultima pesata</span></div>
-        <div class="sr-stat"><span class="sr-cap">Mezza stimata a 85 kg</span><span class="v" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="mezza_85" data-row="0">—</span><span class="sr-cap">oggi <span data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="mezza_ora" data-row="0">—</span> · circa <span data-draw="p" data-fmt="n0" data-source="peso_kpi" data-field="sec_per_kg" data-row="0">—</span> s per kg</span></div>
+        <div class="sr-stat" data-draw="se-obiettivo" hidden><span class="sr-cap">Mezza stimata al peso obiettivo</span><span class="v" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="mezza_ob" data-row="0">—</span><span class="sr-cap">oggi <span data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="mezza_ora" data-row="0">—</span> · circa <span data-draw="p" data-fmt="n0" data-source="peso_kpi" data-field="sec_per_kg" data-row="0">—</span> s per kg</span></div>
         <div class="sr-stat"><span class="sr-cap">Minimo e massimo</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="minimo" data-row="0">—</span><span class="u"> / </span><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="massimo" data-row="0">—</span></span><span class="sr-cap"><span data-draw="p" data-fmt="mese" data-source="peso_kpi" data-field="minimo_data" data-row="0">—</span> / <span data-draw="p" data-fmt="mese" data-source="peso_kpi" data-field="massimo_data" data-row="0">—</span></span></div>
       </div>
       <div class="sr-grid2">
@@ -435,9 +420,9 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
             <h2>Peso nel tempo</h2>
             <div class="sr-seg" role="group" aria-label="Periodo"><button type="button" data-peso-vista="tutto" aria-pressed="true">Da sempre</button><button type="button" data-peso-vista="2anni" aria-pressed="false">Ultimi 2 anni</button></div>
           </div>
-          <div class="sr-legend"><span><i style="background:var(--sr-c-bici)"></i>Pesata (prima del giorno)</span><span><i style="background:var(--sr-c-bici);height:3px"></i>Media 30 giorni</span><span><i style="background:var(--sr-c-altro);height:3px"></i>Strada verso 85 kg a Ginevra</span></div>
+          <div class="sr-legend"><span><i style="background:var(--sr-c-bici)"></i>Pesata (prima del giorno)</span><span><i style="background:var(--sr-c-bici);height:3px"></i>Media 30 giorni</span><span data-draw="se-obiettivo" hidden><i style="background:var(--sr-c-altro);height:3px"></i>Strada verso l'obiettivo a Ginevra</span></div>
           <div class="sr-chart dash-skeleton" data-draw="ch-peso" data-source="peso_giorni peso_kpi"></div>
-          <p class="sr-cap" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="consiglio" data-row="0">—</p>
+          <div data-draw="se-obiettivo" hidden><p class="sr-cap" data-draw="p" data-fmt="txt" data-source="peso_kpi" data-field="consiglio" data-row="0">—</p></div>
         </div>
         <div class="sr-card" id="vita-card" data-embeddable>
           <h2>Giro vita</h2>
@@ -447,7 +432,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
             <div><span class="sr-cap">Rapporto vita/altezza</span><span class="v" data-draw="v" data-fmt="n2" data-source="vita_kpi" data-field="vita_altezza" data-row="0">—</span><span class="sr-cap">sano sotto 0,50</span></div>
           </div>
           <div class="sr-chart short dash-skeleton" data-draw="ch-vita" data-source="vita_kpi misure"></div>
-          <p class="sr-cap" data-draw="v" data-fmt="txt" data-source="vita_kpi" data-field="lettura" data-row="0">Inserisci il giro vita in Forma → Le tue misure.</p>
+          <p class="sr-cap" data-draw="v" data-fmt="txt" data-source="vita_kpi" data-field="lettura" data-row="0">Inserisci il giro vita qui sotto, in Le tue misure.</p>
         </div>
       </div>
       <div class="sr-card" id="sport-peso-card" data-embeddable>
@@ -473,39 +458,36 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
               <tbody data-draw="t-peso"></tbody>
             </table>
           </div>
-          <p class="sr-cap">Una pesata al giorno: la prima, di solito a digiuno. Uso solo peso e BMI: le percentuali di grasso, muscoli e acqua della bilancia sono stime poco affidabili. Mezza a 85 kg: regola pratica di circa 2 secondi al km per ogni kg in meno, se perdi grasso e non muscolo. Per aggiungere pesate nuove: esporta il CSV da Renpho Health e lancia <code>aggiungi_peso.py</code>, oppure inseriscile a mano nelle misure.</p>
+          <p class="sr-cap">Una pesata al giorno: la prima, di solito a digiuno. Uso solo peso e BMI: le percentuali di grasso, muscoli e acqua della bilancia sono stime poco affidabili. Mezza al peso obiettivo: regola pratica di circa 2 secondi al km per ogni kg in meno, se perdi grasso e non muscolo. Per aggiungere pesate nuove: esporta il CSV da Renpho Health e lancia <code>aggiungi_peso.py</code>, oppure inseriscile a mano nelle misure.</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section class="sr-sez" id="controlli">
-    <div class="sr-wrap">
-      <div class="sr-sez-head"><span class="sr-num">06</span><h2>Da controllare</h2><span class="sr-tag corsa">corsa</span></div>
-      <div class="sr-card" id="controlli-card" data-embeddable>
-        <p class="sr-cap"><b>Attenzione</b>: battito alto per la velocità o salto di carico. <b>Da verificare</b>: probabili errori di GPS o sensore, o tante soste.</p>
-        <div class="sr-tw">
-          <table data-source="segnalazioni" data-row-key="chiave">
-            <thead><tr><th data-field="livello">Livello</th><th data-field="data">Data</th><th data-field="nome">Attività</th><th data-field="problema">Problema</th><th data-field="dettaglio">Dettaglio</th></tr></thead>
-            <tbody data-draw="t-segnalazioni"></tbody>
-          </table>
+      <div class="sr-card" id="misure-card" data-embeddable>
+          <h2>Le tue misure</h2>
+          <p class="sr-cap">Battito a riposo, giro vita e VO2max dell'orologio non sono nei dati Garmin: inseriscili qui. Giro vita: metro all'altezza dell'ombelico, al mattino, una volta al mese. Restano salvati solo in questo browser.</p>
+          <form class="sr-form" id="form-misure">
+            <label>Data<input type="date" name="data" required></label>
+            <label>Battito a riposo<input type="number" name="fc_riposo" min="30" max="110" step="1"></label>
+            <label>Peso (kg)<input type="number" name="peso" min="30" max="200" step="0.1"></label>
+            <label>Giro vita (cm)<input type="number" name="vita_cm" min="50" max="160" step="0.5"></label>
+            <label>VO2max orologio<input type="number" name="vo2max_orologio" min="20" max="90" step="0.1"></label>
+            <label>Battito massimo<input type="number" name="fc_max" min="140" max="230" step="1"></label>
+            <button type="submit">Salva</button>
+          </form>
+          <p class="sr-cap" id="misure-ok" hidden>Misura salvata.</p>
+          <p class="sr-cap" id="misure-ko" hidden>Non è stato possibile salvare la misura.</p>
+          <div class="sr-tw">
+            <table data-source="misure" data-row-key="id">
+              <thead><tr><th data-field="data">Data</th><th class="n" data-field="fc_riposo">Riposo</th><th class="n" data-field="peso">Peso</th><th class="n" data-field="vita_cm">Vita</th><th class="n" data-field="vo2max_orologio">VO2max</th><th class="n" data-field="fc_max">Max</th></tr></thead>
+              <tbody data-draw="t-misure"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
     </div>
   </section>
 
   <section class="sr-sez" id="storico">
     <div class="sr-wrap">
-      <div class="sr-sez-head"><span class="sr-num">07</span><h2>Record e storico</h2><span class="sr-tag corsa">corsa</span></div>
-      <div class="sr-card" id="record-card" data-embeddable>
-        <h2>Record e traguardi</h2>
-        <div class="sr-tw">
-          <table data-source="record" data-row-key="voce">
-            <thead><tr><th data-field="voce">Voce</th><th data-field="valore">Valore</th><th data-field="quando">Quando</th><th data-field="dettaglio">Dettaglio</th></tr></thead>
-            <tbody data-draw="t-record"></tbody>
-          </table>
-        </div>
-      </div>
+      <div class="sr-sez-head"><span class="sr-num">06</span><h2>Record e storico</h2><span class="sr-tag corsa">corsa</span></div>
       <div class="sr-grid2">
         <div class="sr-card" id="mesi-tab-card" data-embeddable>
           <h2>Ultimi 12 mesi</h2>
@@ -526,6 +508,31 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           </div>
         </div>
       </div>
+      <div class="sr-card" id="record-card" data-embeddable>
+        <h2>Record e traguardi</h2>
+        <div class="sr-tw">
+          <table data-source="record" data-row-key="voce">
+            <thead><tr><th data-field="voce">Voce</th><th data-field="valore">Valore</th><th data-field="quando">Quando</th><th data-field="dettaglio">Dettaglio</th></tr></thead>
+            <tbody data-draw="t-record"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sr-sez" id="controlli">
+    <div class="sr-wrap">
+      <div class="sr-sez-head"><span class="sr-num">07</span><h2>Da controllare</h2><span class="sr-tag corsa">corsa</span></div>
+      <details class="sr-card" id="controlli-card" data-embeddable>
+        <summary data-draw="n-segnalazioni" data-source="segnalazioni">Segnalazioni</summary>
+        <p class="sr-cap"><b>Attenzione</b>: battito alto per la velocità o salto di carico. <b>Da verificare</b>: probabili errori di GPS o sensore, o tante soste.</p>
+        <div class="sr-tw">
+          <table data-source="segnalazioni" data-row-key="chiave">
+            <thead><tr><th data-field="livello">Livello</th><th data-field="data">Data</th><th data-field="nome">Attività</th><th data-field="problema">Problema</th><th data-field="dettaglio">Dettaglio</th></tr></thead>
+            <tbody data-draw="t-segnalazioni"></tbody>
+          </table>
+        </div>
+      </details>
       <details class="sr-card" id="note">
         <summary>Come sono calcolati i numeri</summary>
         <ul>
@@ -547,9 +554,9 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js?v=20261221n"></script>
-<script src="sito/calcoli.js?v=20261221n"></script>
-<script src="sito/disegni.js?v=20261221n"></script>
-<script src="sito/sblocca.js?v=20261221n"></script>
+<script src="sito/motore.js?v=20261223a"></script>
+<script src="sito/calcoli.js?v=20261223a"></script>
+<script src="sito/disegni.js?v=20261223a"></script>
+<script src="sito/sblocca.js?v=20261223a"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
   const SR = window.SR;
 
   // navigazione: una sola pagina, i link portano alle sezioni
-  const vai = (id, link) => { const sez = document.getElementById(id); if (!sez) return; sez.scrollIntoView({behavior: 'smooth', block: 'start'}); if (link) dash.setLink(id); };
+  const vai = (id, link) => { const sez = document.getElementById(id); if (!sez) return; if (id === 'controlli') sez.querySelector('details').open = true; sez.scrollIntoView({behavior: 'smooth', block: 'start'}); if (link) dash.setLink(id); };
   document.querySelectorAll('[data-vai]').forEach((b) => b.addEventListener('click', () => vai(b.dataset.vai, true)));
   if (location.hash) setTimeout(() => vai(location.hash.slice(1), false), 400);
   if ('IntersectionObserver' in window) {
@@ -53,7 +53,7 @@
     const s = dash.data(src);
     if (s.status !== 'ok' || !s.data.length) { if (s.status !== 'loading') el.textContent = '—'; return; }
     const r = s.data[0], v = r[el.dataset.field], f = el.dataset.fmt;
-    if (f === 'fonte-riposo') { el.textContent = v ? 'misura del ' + SR.dataTxt(v) : 'ipotesi: inserisci il tuo qui sotto'; return; }
+    if (f === 'fonte-riposo') { el.textContent = v ? 'misura del ' + SR.dataTxt(v) : 'ipotesi: inserisci il tuo in Peso e misure'; return; }
     if (v == null || v === '') { el.textContent = '—'; return; }
     el.textContent = f === 'n0' ? SR.f0(v) : f === 'n1' ? SR.f1(v) : f === 'n2' ? SR.f2(v) : f === 'pct' ? (v > 0 ? '+' : '') + SR.f0(v)
       : f === 'data' ? SR.dataTxt(v) : f === 'mese' ? SR.meseTxt(v.slice(0, 7))
@@ -66,7 +66,7 @@
   dash.draw('s', cella('stima'));
   dash.draw('g', cella('piano_info'));
   dash.draw('w', cella('settimana_kpi'));
-  dash.draw('p', cella('dal_piano'));
+  dash.draw('dp', cella('dal_piano'));
   dash.draw('cs', cella('cuore_sintesi'));
   dash.draw('rc', cella('recupero'));
 
@@ -98,7 +98,7 @@
     const tot = (r) => d3.sum(serie, (s) => r[s.k] || 0);
     const y0 = d3.scaleLinear().domain([0, d3.max(righe, tot) || 10]).nice();
     const ticks = y0.ticks(4);
-    const m = {t: 10, r: 6, b: 26, l: SR.larghezza(ticks.map(SR.f0)) + 14};
+    const m = {t: 16, r: 6, b: 26, l: SR.larghezza(ticks.map(SR.f0)) + 14};
     const F = SR.cornice(el, 230, m, o.label);
     const y = y0.range([F.ih, 0]);
     const x = d3.scaleBand().domain(righe.map((r) => r.settimana)).range([0, F.iw]).padding(righe.length > 30 ? 0.15 : 0.3);
@@ -129,7 +129,7 @@
     const st = SR.pronto(el, ['sport_settimane']); if (!st) return;
     SR.pila(el, st[0].data.slice(-SR.finestra), [
       {k: 'corsa_min', n: 'Corsa', c: COL.corsa}, {k: 'bici_min', n: 'Bici', c: COL.bici}, {k: 'nuoto_min', n: 'Nuoto', c: COL.nuoto}, {k: 'altro_min', n: 'Altro', c: COL.altro}
-    ], {label: 'Minuti per sport a settimana', fmt: (v, r, s) => v + ' min' + (s.k !== 'altro_min' && r[s.k.replace('_min', '_km')] ? ' · ' + SR.f1(r[s.k.replace('_min', '_km')]) + ' km' : '')});
+    ], {label: 'Minuti per sport a settimana', fmt: (v, r, s) => v + ' min' + (s.k === 'altro_min' && r.altro_voci.length ? ' (' + r.altro_voci.map((a) => a.nome).join(', ') + ')' : '') + (s.k !== 'altro_min' && r[s.k.replace('_min', '_km')] ? ' · ' + SR.f1(r[s.k.replace('_min', '_km')]) + ' km' : '')});
   });
 
   dash.draw('legenda-zone', (el) => {
@@ -148,7 +148,7 @@
     const st = SR.pronto(el, ['zone', 'zone_limiti']); if (!st) return;
     const lim = st[1].data;
     SR.pila(el, st[0].data.slice(-SR.finestra), [1, 2, 3, 4, 5].map((z, i) => ({k: 'z' + z, n: 'Z' + z + (lim[i] ? ' ' + lim[i].nome : ''), c: COL_ZONE[i]})),
-      {label: 'Minuti nelle zone cardio a settimana', fmt: (v) => v + ' min'});
+      {label: 'Minuti nelle zone cardio a settimana', fmt: (v, r) => { const t = r.z1 + r.z2 + r.z3 + r.z4 + r.z5; return (t ? Math.round(v / t * 100) : 0) + '% · ' + v + ' min'; }});
   });
 
   dash.draw('ch-giorni', (el) => {
@@ -164,16 +164,27 @@
     SR.griglia(F, y, ticks, SR.f0);
     righe.forEach((r) => {
       F.g.append('text').attr('x', x(r.giorno) + x.bandwidth() / 2).attr('y', F.ih + 17).attr('text-anchor', 'middle').text(r.giorno);
-      [['scorsa', 'var(--cds-chart-muted)'], ['questa', COL.corsa]].forEach(([k, c]) => {
+      ['scorsa', 'questa'].forEach((k) => {
         const v = r[k]; if (!v) return;
-        F.g.append('rect').attr('x', x(r.giorno) + xi(k)).attr('width', xi.bandwidth()).attr('y', y(v)).attr('height', F.ih - y(v)).attr('rx', Math.min(3, xi.bandwidth() / 2)).style('fill', c);
-        if (k === 'questa') F.g.append('text').attr('x', x(r.giorno) + xi(k) + xi.bandwidth() / 2).attr('y', y(v) - 4).attr('text-anchor', 'middle').text(SR.f1(v));
+        const quote = r['zone_' + k], x0 = x(r.giorno) + xi(k), w = xi.bandwidth(), id = 'g-' + k + '-' + r.giorno;
+        // barra alta quanto i km, divisa per la quota di tempo in ogni zona; la settimana scorsa è più tenue
+        F.svg.append('clipPath').attr('id', id).append('rect').attr('x', x0).attr('width', w).attr('y', y(v)).attr('height', F.ih - y(v)).attr('rx', Math.min(3, w / 2));
+        const b = F.g.append('g').attr('clip-path', `url(#${id})`).attr('opacity', k === 'scorsa' ? 0.4 : 1);
+        let base = 0;
+        (quote || [1]).forEach((q, i) => {
+          if (!q) return;
+          b.append('rect').attr('x', x0).attr('width', w).attr('y', y(v * (base + q))).attr('height', y(v * base) - y(v * (base + q))).style('fill', quote ? COL_ZONE[i] : 'var(--cds-chart-reference)');
+          base += q;
+        });
+        if (k === 'questa') F.g.append('text').attr('x', x0 + w / 2).attr('y', y(v) - 4).attr('text-anchor', 'middle').text(SR.f1(v));
       });
     });
+    const righeTip = (nome, v, quote) => [[nome + ': ' + (v == null ? 'deve ancora arrivare' : v ? SR.f1(v) + ' km' : 'nessuna corsa')],
+      ...(v && quote ? quote.map((q, i) => ['Z' + (i + 1) + ' ' + Math.round(q * 100) + '%', COL_ZONE[i]]).filter((_, i) => quote[i] >= 0.005).reverse() : v ? [['senza battito']] : [])];
     F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
       .on('pointermove', (evt) => {
         const [px] = d3.pointer(evt), r = righe[Math.max(0, Math.min(6, Math.floor(px / x.step())))];
-        SR.mostra(el, F.tip, evt, r.giorno, [['Questa settimana (' + SR.dataTxt(r.data_questa) + '): ' + (r.questa == null ? 'deve ancora arrivare' : SR.f1(r.questa) + ' km'), COL.corsa], ['Settimana scorsa: ' + SR.f1(r.scorsa) + ' km', 'var(--cds-chart-muted)']]);
+        SR.mostra(el, F.tip, evt, r.giorno + ' ' + SR.dataTxt(r.data_questa), [...righeTip('Questa settimana', r.questa, r.zone_questa), ...righeTip('Settimana scorsa', r.scorsa, r.zone_scorsa)]);
       })
       .on('pointerleave', () => F.tip.attr('hidden', true));
   });
@@ -348,8 +359,10 @@
       .on('pointerleave', () => { dots.attr('r', 3); F.tip.attr('hidden', true); });
   });
 
-  // peso: pesate, media di 30 giorni, obiettivo di 85 kg alla gara
+  // peso: pesate, media di 30 giorni, obiettivo (se c'è) alla gara
   dash.draw('p', cella('peso_kpi'));
+  const pesoOb = () => { const s = dash.data('obiettivi'); return s.status === 'ok' && s.data.length ? +s.data[0].peso_kg || null : null; };
+  dash.draw('se-obiettivo', (el) => { el.hidden = pesoOb() == null; });
   SR.pesoVista = 'tutto';
   document.querySelectorAll('[data-peso-vista]').forEach((b) => b.addEventListener('click', () => {
     SR.pesoVista = b.dataset.pesoVista;
@@ -358,28 +371,30 @@
   }));
   dash.draw('ch-peso', (el) => {
     const st = SR.pronto(el, ['peso_giorni', 'peso_kpi']); if (!st) return;
-    const tutti = st[0].data, k = st[1].data[0];
+    const tutti = st[0].data, ob = pesoOb();
     if (!tutti.length) { el.replaceChildren(); el.textContent = 'Nessuna pesata ancora.'; return; }
     const fine = SR.pd(SR.GARA), da = SR.pesoVista === 'tutto' ? SR.pd(tutti[0].data) : new Date(Date.UTC(fine.getUTCFullYear() - 2, fine.getUTCMonth(), 1));
     const pts = tutti.filter((r) => SR.pd(r.data) >= da);
-    const y0 = d3.scaleLinear().domain([Math.min(SR.PESO_OB, d3.min(pts, (r) => r.kg)) - 1, d3.max(pts, (r) => r.kg) + 1]).nice();
+    const y0 = d3.scaleLinear().domain([d3.min([ob, d3.min(pts, (r) => r.kg)]) - 1, d3.max(pts, (r) => r.kg) + 1]).nice();
     const ticks = y0.ticks(5);
     const m = {t: 14, r: 84, b: 28, l: SR.larghezza(ticks.map(SR.f0)) + 14};
-    const F = SR.cornice(el, 280, m, 'Peso nel tempo con media di 30 giorni e obiettivo di ' + SR.PESO_OB + ' kg alla mezza di Ginevra');
+    const F = SR.cornice(el, 280, m, 'Peso nel tempo con media di 30 giorni');
     const y = y0.range([F.ih, 0]), x = d3.scaleUtc().domain([da, fine]).range([0, F.iw]), tx = (r) => SR.pd(r.data);
     SR.griglia(F, y, ticks, SR.f0);
     const anni = d3.utcYear.range(d3.utcYear.ceil(da), fine);
     (anni.length >= 2 ? anni : d3.utcMonth.range(d3.utcMonth.ceil(da), fine, 3)).forEach((d) => F.g.append('text').attr('x', x(d)).attr('y', F.ih + 18).attr('text-anchor', 'middle')
       .text(anni.length >= 2 ? d.getUTCFullYear() : SR.MESI[d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2)));
-    // obiettivo
-    F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', y(SR.PESO_OB)).attr('y2', y(SR.PESO_OB));
-    F.g.append('text').attr('x', F.iw + 10).attr('y', y(SR.PESO_OB)).attr('dy', '0.32em').text('obiettivo ' + SR.PESO_OB);
-    // percorso verso l'obiettivo, dall'ultima pesata al giorno della gara
     const u = tutti[tutti.length - 1];
-    F.g.append('line').attr('x1', x(tx(u))).attr('y1', y(u.kg)).attr('x2', x(fine)).attr('y2', y(SR.PESO_OB))
-      .style('stroke', dash.colors[3]).attr('stroke-width', 2).attr('stroke-dasharray', '2 5').attr('stroke-linecap', 'round');
-    F.g.append('circle').attr('cx', x(fine)).attr('cy', y(SR.PESO_OB)).attr('r', 5).style('fill', dash.colors[3]);
-    F.g.append('text').attr('x', x(fine)).attr('y', y(SR.PESO_OB) - 12).attr('text-anchor', 'middle').text('Ginevra');
+    if (ob != null) {
+      // obiettivo
+      F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', y(ob)).attr('y2', y(ob));
+      F.g.append('text').attr('x', F.iw + 10).attr('y', y(ob)).attr('dy', '0.32em').text('obiettivo ' + ob);
+      // percorso verso l'obiettivo, dall'ultima pesata al giorno della gara
+      F.g.append('line').attr('x1', x(tx(u))).attr('y1', y(u.kg)).attr('x2', x(fine)).attr('y2', y(ob))
+        .style('stroke', dash.colors[3]).attr('stroke-width', 2).attr('stroke-dasharray', '2 5').attr('stroke-linecap', 'round');
+      F.g.append('circle').attr('cx', x(fine)).attr('cy', y(ob)).attr('r', 5).style('fill', dash.colors[3]);
+      F.g.append('text').attr('x', x(fine)).attr('y', y(ob) - 12).attr('text-anchor', 'middle').text('Ginevra');
+    }
     // media di 30 giorni, interrotta sulle pause di oltre 60 giorni
     const segm = []; pts.forEach((r, i) => { if (!i || (tx(r) - tx(pts[i - 1])) / 864e5 > 60) segm.push([]); segm[segm.length - 1].push(r); });
     segm.forEach((sg) => F.g.append('path').datum(sg).attr('fill', 'none').style('stroke', dash.colors[1]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
@@ -392,7 +407,7 @@
         const [px] = d3.pointer(evt); const d = d3.least(pts, (p) => Math.abs(x(tx(p)) - px));
         dots.attr('r', (p) => (p === d ? 6 : 3.5));
         SR.mostra(el, F.tip, evt, SR.dataTxt(d.data) + (d.ora ? ' · ' + d.ora : ''), [['Peso ' + SR.f1(d.kg) + ' kg', dash.colors[1]], ['Media 30 giorni ' + SR.f1(d.media30) + ' kg'],
-          [d.diff == null ? 'Prima pesata' : (d.diff > 0 ? '+' : '') + SR.f1(d.diff) + ' kg dalla pesata prima'], [k ? SR.f1(d.kg - SR.PESO_OB) + ' kg sopra l\'obiettivo' : '']].filter((r) => r[0]));
+          [d.diff == null ? 'Prima pesata' : (d.diff > 0 ? '+' : '') + SR.f1(d.diff) + ' kg dalla pesata prima'], [ob != null && d.kg > ob ? SR.f1(d.kg - ob) + ' kg sopra l\'obiettivo' : '']].filter((r) => r[0]));
       })
       .on('pointerleave', () => { dots.attr('r', 3.5); F.tip.attr('hidden', true); });
   });
@@ -461,7 +476,8 @@
     F.g.append('text').attr('x', 0).attr('y', hTop + gap - 10).style('fill', 'var(--color-fg)').text('Peso medio del mese (kg)');
     tk.forEach((t) => { F.g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', yk(t)).attr('y2', yk(t)).style('stroke', 'var(--cds-chart-grid)'); F.g.append('text').attr('x', -8).attr('y', yk(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(SR.f0(t)); });
     const cx = (r) => x(r.mese) + x.bandwidth() / 2;
-    F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', yk(SR.PESO_OB)).attr('y2', yk(SR.PESO_OB)).style('display', yk0.domain()[0] <= SR.PESO_OB ? null : 'none');
+    const ob = pesoOb();
+    if (ob != null && yk0.domain()[0] <= ob) F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', yk(ob)).attr('y2', yk(ob));
     F.g.append('path').datum(mesi).attr('fill', 'none').style('stroke', dash.colors[1]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
       .attr('d', d3.line().defined((r) => r.kg != null).x(cx).y((r) => yk(r.kg)));
     const punti = F.g.append('g').selectAll('circle').data(conKg).join('circle').attr('cx', cx).attr('cy', (r) => yk(r.kg)).attr('r', 3.5)
@@ -531,12 +547,22 @@
     const s = dash.data('ritmi'); if (s.status !== 'ok') { el.replaceChildren(); return; }
     tabella(el, s.data, [[(r) => r.zona], [(r) => r.oggi, 'n'], [(r) => r.obiettivo, 'n'], [(r) => r.uso, 'muted']]);
   });
+  // piano: di solito le 2 settimane prima e le 5 dopo, con il pulsante tutte le 21
+  SR.pianoTutto = false;
+  document.querySelectorAll('#piano-tutto').forEach((b) => b.addEventListener('click', () => {
+    SR.pianoTutto = !SR.pianoTutto; b.textContent = SR.pianoTutto ? 'Mostra solo le settimane vicine' : 'Mostra tutte le 21 settimane'; dash.draw('t-piano');
+  }));
   dash.draw('t-piano', (el) => {
     const s = dash.data('piano'); if (s.status !== 'ok') { el.replaceChildren(); return; }
-    tabella(el, s.data, [[(r) => String(r.n), 'd'], [(r) => SR.dataTxt(r.settimana).replace(/ \d{4}$/, ''), 'd'], [(r) => r.fase], [(r) => SR.f0(r.km), 'n'], [(r) => String(r.uscite), 'n'],
-      [(r) => SR.f1(r.lungo).replace(',0', ''), 'n'], [(r) => r.chiave], [(r) => (r.fatto == null ? '' : SR.f1(r.fatto)), 'n']], 'settimana');
-    el.querySelectorAll('tr').forEach((tr, i) => { tr.className = s.data[i].stato; });
+    const i = s.data.findIndex((r) => r.stato === 'ora'), c = i < 0 ? 0 : i, v = SR.pianoTutto ? s.data : s.data.slice(Math.max(0, c - 2), c + 6);
+    tabella(el, v, [[(r) => String(r.n), 'd'], [(r) => SR.dataTxt(r.settimana).replace(/ \d{4}$/, ''), 'd'], [(r) => r.fase],
+      [(r, td) => { if (r.km !== r.km_base) td.title = 'Piano iniziale: ' + r.km_base + ' km'; return SR.f0(r.km) + (r.km !== r.km_base ? ' (' + r.km_base + ')' : ''); }, 'n'],
+      [(r) => String(r.uscite), 'n'], [(r) => SR.f1(r.lungo).replace(',0', ''), 'n'], [(r) => r.chiave], [(r) => (r.fatto == null ? '' : SR.f1(r.fatto)), 'n'],
+      [(r, td) => { if (r.esito === 'centrata') td.className = 'pos'; else if (r.esito === 'sopra' || r.esito === 'sotto') td.className = 'avviso'; return r.esito || ''; }]], 'settimana');
+    el.querySelectorAll('tr').forEach((tr, k) => { tr.className = v[k].stato; });
   });
+  dash.draw('piano-dot', (el) => { const s = dash.data('piano_info'), l = s.status === 'ok' && s.data.length ? s.data[0].livello : ''; el.style.background = l === 'ok' ? 'var(--color-ok)' : l === 'warn' ? 'var(--color-warn)' : 'var(--color-border-line)'; });
+  dash.draw('n-segnalazioni', (el) => { const s = dash.data('segnalazioni'); if (s.status === 'ok') el.textContent = s.data.length + ' segnalazioni' + (s.data.length ? ', ultima il ' + SR.dataTxt(s.data[0].data) : ''); });
   dash.draw('t-misure', (el) => {
     const s = dash.data('misure'); if (s.status !== 'ok') { el.replaceChildren(); return; }
     if (!s.data.length) { vuota(el, 'Nessuna misura ancora.'); return; }
