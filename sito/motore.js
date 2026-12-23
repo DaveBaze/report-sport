@@ -56,6 +56,7 @@
       sorgenti.attivita = dati.attivita;
       sorgenti.battiti = dati.battiti;
       sorgenti.peso = dati.peso || [];
+      sorgenti.obiettivi = dati.obiettivi ? [dati.obiettivi] : [];  // privati: stanno solo nei dati criptati
       pronto = true;
       Object.keys(cache).forEach((k) => delete cache[k]);
       tutti();
