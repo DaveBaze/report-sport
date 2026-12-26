@@ -163,37 +163,35 @@
   dash.draw('ch-giorni', (el) => {
     const st = SR.pronto(el, ['giorni']); if (!st) return;
     const righe = st[0].data;
-    const y0 = d3.scaleLinear().domain([0, d3.max(righe, (r) => Math.max(r.questa || 0, r.scorsa || 0)) || 5]).nice();
+    const y0 = d3.scaleLinear().domain([0, d3.max(righe, (r) => r.questa || 0) || 5]).nice();
     const ticks = y0.ticks(4);
     const m = {t: 16, r: 6, b: 26, l: SR.larghezza(ticks.map(SR.f0)) + 14};
-    const F = SR.cornice(el, 230, m, 'Km di corsa per giorno, questa settimana e la scorsa');
+    const F = SR.cornice(el, 230, m, 'Km di corsa per giorno, questa settimana');
     const y = y0.range([F.ih, 0]);
     const x = d3.scaleBand().domain(righe.map((r) => r.giorno)).range([0, F.iw]).padding(0.25);
-    const xi = d3.scaleBand().domain(['scorsa', 'questa']).range([0, x.bandwidth()]).padding(0.12);
     SR.griglia(F, y, ticks, SR.f0);
     righe.forEach((r) => {
       F.g.append('text').attr('x', x(r.giorno) + x.bandwidth() / 2).attr('y', F.ih + 17).attr('text-anchor', 'middle').text(r.giorno);
-      ['scorsa', 'questa'].forEach((k) => {
-        const v = r[k]; if (!v) return;
-        const quote = r['zone_' + k], x0 = x(r.giorno) + xi(k), w = xi.bandwidth(), id = 'g-' + k + '-' + r.giorno;
-        // barra alta quanto i km, divisa per la quota di tempo in ogni zona; la settimana scorsa è più tenue
-        F.svg.append('clipPath').attr('id', id).append('rect').attr('x', x0).attr('width', w).attr('y', y(v)).attr('height', F.ih - y(v)).attr('rx', Math.min(3, w / 2));
-        const b = F.g.append('g').attr('clip-path', `url(#${id})`).attr('opacity', k === 'scorsa' ? 0.4 : 1);
-        let base = 0;
-        (quote || [1]).forEach((q, i) => {
-          if (!q) return;
-          b.append('rect').attr('x', x0).attr('width', w).attr('y', y(v * (base + q))).attr('height', y(v * base) - y(v * (base + q))).style('fill', quote ? COL_ZONE[i] : 'var(--cds-chart-reference)');
-          base += q;
-        });
-        if (k === 'questa') F.g.append('text').attr('x', x0 + w / 2).attr('y', y(v) - 4).attr('text-anchor', 'middle').text(SR.f1(v));
+      const v = r.questa; if (!v) return;
+      const quote = r.zone_questa, w = Math.min(48, x.bandwidth()), x0 = x(r.giorno) + (x.bandwidth() - w) / 2, id = 'g-' + r.giorno;
+      // barra alta quanto i km, divisa per la quota di tempo in ogni zona
+      F.svg.append('clipPath').attr('id', id).append('rect').attr('x', x0).attr('width', w).attr('y', y(v)).attr('height', F.ih - y(v)).attr('rx', Math.min(3, w / 2));
+      const b = F.g.append('g').attr('clip-path', `url(#${id})`);
+      let base = 0;
+      (quote || [1]).forEach((q, i) => {
+        if (!q) return;
+        b.append('rect').attr('x', x0).attr('width', w).attr('y', y(v * (base + q))).attr('height', y(v * base) - y(v * (base + q))).style('fill', quote ? COL_ZONE[i] : 'var(--cds-chart-reference)');
+        base += q;
       });
+      F.g.append('text').attr('x', x0 + w / 2).attr('y', y(v) - 4).attr('text-anchor', 'middle').text(SR.f1(v));
     });
-    const righeTip = (nome, v, quote) => [[nome + ': ' + (v == null ? 'deve ancora arrivare' : v ? SR.f1(v) + ' km' : 'nessuna corsa')],
+    if (!righe.some((r) => r.questa)) F.g.append('text').attr('x', F.iw / 2).attr('y', F.ih / 2).attr('text-anchor', 'middle').text('Ancora nessuna corsa questa settimana');
+    const righeTip = (v, quote) => [[v == null ? 'Deve ancora arrivare' : v ? SR.f1(v) + ' km' : 'Nessuna corsa'],
       ...(v && quote ? quote.map((q, i) => ['Z' + (i + 1) + ' ' + Math.round(q * 100) + '%', COL_ZONE[i]]).filter((_, i) => quote[i] >= 0.005).reverse() : v ? [['senza battito']] : [])];
     F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
       .on('pointermove', (evt) => {
         const [px] = d3.pointer(evt), r = righe[Math.max(0, Math.min(6, Math.floor(px / x.step())))];
-        SR.mostra(el, F.tip, evt, r.giorno + ' ' + SR.dataTxt(r.data_questa), [...righeTip('Questa settimana', r.questa, r.zone_questa), ...righeTip('Settimana scorsa', r.scorsa, r.zone_scorsa)]);
+        SR.mostra(el, F.tip, evt, r.giorno + ' ' + SR.dataTxt(r.data_questa), righeTip(r.questa, r.zone_questa));
       })
       .on('pointerleave', () => F.tip.attr('hidden', true));
   });

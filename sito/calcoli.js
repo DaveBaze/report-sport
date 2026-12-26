@@ -486,8 +486,8 @@
 
   dash.calc('giorni', {
     inputs: ['attivita', 'battiti', 'stima'],
-    title: 'Km di corsa: questa settimana e la scorsa',
-    description: 'Km di corsa per ogni giorno della settimana in corso e di quella prima, con la quota di tempo in ogni zona cardio (vuota se la corsa non ha il battito).',
+    title: 'Km di corsa: questa settimana',
+    description: 'Km di corsa per ogni giorno della settimana in corso, con la quota di tempo in ogni zona cardio (vuota se la corsa non ha il battito).',
     fn: (attivita, battiti, stima) => {
       const l = lunedi(oggi()), oggiIso = iso(oggi());
       const km = (d) => r1(d3.sum(attivita.filter((r) => r.data === d && isRun(r)), (r) => +r.km));
@@ -498,8 +498,8 @@
         return o;
       };
       return ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map((giorno, i) => {
-        const d1 = iso(d3.utcDay.offset(l, i)), d0 = iso(d3.utcDay.offset(l, i - 7));
-        return {giorno, data_questa: d1, data_scorsa: d0, questa: d1 <= oggiIso ? km(d1) : null, scorsa: km(d0), zone_questa: zone(d1), zone_scorsa: zone(d0)};
+        const d1 = iso(d3.utcDay.offset(l, i));
+        return {giorno, data_questa: d1, questa: d1 <= oggiIso ? km(d1) : null, zone_questa: zone(d1)};
       });
     }
   });
