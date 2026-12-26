@@ -91,6 +91,15 @@
     dash.draw('ch-sport'); dash.draw('ch-zone');
   }));
 
+  // zone cardio in minuti o in km
+  SR.zoneIn = 'min';
+  document.querySelectorAll('[data-zone-in]').forEach((b) => b.addEventListener('click', () => {
+    SR.zoneIn = b.dataset.zoneIn;
+    document.querySelectorAll('[data-zone-in]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('#zone-nota').forEach((x) => { x.textContent = SR.zoneIn === 'km' ? 'km, divisi in base al tempo in ogni zona' : 'minuti'; });
+    dash.draw('ch-zone');
+  }));
+
   const etichettaSett = (k) => { const d = SR.pd(k); return d.getUTCDate() + ' ' + SR.MESI[d.getUTCMonth()]; };
 
   // barre impilate per settimana
@@ -146,9 +155,9 @@
 
   dash.draw('ch-zone', (el) => {
     const st = SR.pronto(el, ['zone', 'zone_limiti']); if (!st) return;
-    const lim = st[1].data;
-    SR.pila(el, st[0].data.slice(-SR.finestra), [1, 2, 3, 4, 5].map((z, i) => ({k: 'z' + z, n: 'Z' + z + (lim[i] ? ' ' + lim[i].nome : ''), c: COL_ZONE[i]})),
-      {label: 'Minuti nelle zone cardio a settimana', fmt: (v, r) => { const t = r.z1 + r.z2 + r.z3 + r.z4 + r.z5; return (t ? Math.round(v / t * 100) : 0) + '% · ' + v + ' min'; }});
+    const lim = st[1].data, inKm = SR.zoneIn === 'km', p = inKm ? 'k' : 'z';
+    SR.pila(el, st[0].data.slice(-SR.finestra), [1, 2, 3, 4, 5].map((z, i) => ({k: p + z, n: 'Z' + z + (lim[i] ? ' ' + lim[i].nome : ''), c: COL_ZONE[i]})),
+      {label: (inKm ? 'Km' : 'Minuti') + ' nelle zone cardio a settimana', fmt: (v, r) => { const t = d3.sum([1, 2, 3, 4, 5], (z) => r[p + z]); return (t ? Math.round(v / t * 100) : 0) + '% · ' + (inKm ? SR.f1(v) + ' km' : v + ' min'); }});
   });
 
   dash.draw('ch-giorni', (el) => {
@@ -558,10 +567,12 @@
     tabella(el, v, [[(r) => String(r.n), 'd'], [(r) => SR.dataTxt(r.settimana).replace(/ \d{4}$/, ''), 'd'], [(r) => r.fase],
       [(r, td) => { if (r.km !== r.km_base) td.title = 'Piano iniziale: ' + r.km_base + ' km'; return SR.f0(r.km) + (r.km !== r.km_base ? ' (' + r.km_base + ')' : ''); }, 'n'],
       [(r) => String(r.uscite), 'n'], [(r) => SR.f1(r.lungo).replace(',0', ''), 'n'], [(r) => r.chiave], [(r) => (r.fatto == null ? '' : SR.f1(r.fatto)), 'n'],
-      [(r, td) => { if (r.esito === 'centrata') td.className = 'pos'; else if (r.esito === 'sopra' || r.esito === 'sotto') td.className = 'avviso'; return r.esito || ''; }]], 'settimana');
+      [(r, td) => { if (r.esito_tipo === 'ok') td.className = 'pos'; else if (['piu', 'meno', 'intensa'].includes(r.esito_tipo)) td.className = 'avviso'; return r.esito || ''; }]], 'settimana');
     el.querySelectorAll('tr').forEach((tr, k) => { tr.className = v[k].stato; });
   });
-  dash.draw('piano-dot', (el) => { const s = dash.data('piano_info'), l = s.status === 'ok' && s.data.length ? s.data[0].livello : ''; el.style.background = l === 'ok' ? 'var(--color-ok)' : l === 'warn' ? 'var(--color-warn)' : 'var(--color-border-line)'; });
+  dash.draw('piano-dot', (el) => { const s = dash.data('piano_info'), l = s.status === 'ok' && s.data.length ? s.data[0][el.dataset.stato] : '';
+    if (el.classList.contains('sr-stat')) { el.dataset.livello = l || ''; return; }
+    el.style.background = l ? `var(--color-${l})` : 'var(--color-border-line)'; el.title = {ok: 'Bene', warn: 'Attenzione', bad: 'Da correggere'}[l] || 'Presto per dirlo'; });
   dash.draw('n-segnalazioni', (el) => { const s = dash.data('segnalazioni'); if (s.status === 'ok') el.textContent = s.data.length + ' segnalazioni' + (s.data.length ? ', ultima il ' + SR.dataTxt(s.data[0].data) : ''); });
   dash.draw('t-misure', (el) => {
     const s = dash.data('misure'); if (s.status !== 'ok') { el.replaceChildren(); return; }
@@ -576,7 +587,7 @@
     if (!s.data.length) { vuota(el, 'Servono almeno 6 corse con cardio.'); return; }
     const pc = (v) => (v == null ? '—' : v + '%');
     tabella(el, s.data, [[(r) => SR.dataTxt(r.data), 'd'], [(r) => SR.f1(r.km), 'n'], [(r) => r.passo_txt, 'n'], [(r) => nn(r.fc_media, SR.f0), 'n'],
-      [(r) => SR.f2(r.ef), 'n'], [(r, td) => { colore(td, r.vs_atteso, 3); return segno(r.vs_atteso); }, 'n'],
+      [(r) => SR.f2(r.ef), 'n'], [(r, td) => { colore(td, r.vs_atteso, r.con_riprese ? 6 : 3); return segno(r.vs_atteso); }, 'n'],
       [(r) => pc(r.z2_pct), 'n'], [(r) => pc(r.z3_pct), 'n'], [(r) => pc(r.z4_pct), 'n'],
       [(r, td) => { if (r.recupero) td.className += r.recupero === 'ok' ? ' pos' : ' neg'; return r.riposo_g == null ? '—' : r.riposo_g + ' g' + (r.recupero === 'ok' ? ' ✓' : r.recupero ? ' !' : ''); }, 'n'],
       [(r) => r.recupero_dopo_h + ' h', 'n'], [(r) => r.commento, 'c']], 'id');

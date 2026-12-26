@@ -260,8 +260,13 @@
       const valide = corse.filter((r) => r.fc_media > fcRip && !picco(r) && !soste(r) && r.minuti / r.km >= 4.25 && r.minuti / r.km <= 7.5)
         .sort((a, b) => d3.ascending(a.data, b.data));
       const ult = valide.slice(-6);
+      const vdotAl = (quando) => {
+        const v = valide.filter((r) => r.data <= quando).slice(-6), rec = corse.filter((r) => +r.km >= 3 && r.data <= quando && (pd(quando) - pd(r.data)) / 864e5 <= 56);
+        return v.length ? r1(Math.max(d3.median(v, daBattito), rec.length ? d3.max(rec, vdotCorsa) : 0)) : null;
+      };
       if (!ult.length || !fcMax) return [];
-      const daCuore = d3.median(ult, (r) => 3.5 + (vo2Di(r.km * 1000 / r.minuti) - 3.5) / ((r.fc_media - fcRip) / (fcMax - fcRip)));
+      const daBattito = (r) => 3.5 + (vo2Di(r.km * 1000 / r.minuti) - 3.5) / ((r.fc_media - fcRip) / (fcMax - fcRip));
+      const daCuore = d3.median(ult, daBattito);
       const vdotCorsa = (r) => vo2Di(r.km * 1000 / r.minuti) / pctDi(r.minuti);
       const recenti = corse.filter((r) => +r.km >= 3 && (oggi() - pd(r.data)) / 864e5 <= 56);
       const daSforzo = recenti.length ? d3.max(recenti, vdotCorsa) : 0;
@@ -269,7 +274,7 @@
       const tm = tempoPer(vdot, MEZZA), tM = tempoPer(vdot, 2 * MEZZA), tOb = PASSO_OB * MEZZA / 1000;
       const mm = d3.least(corse.filter((r) => +r.km >= 20.5 && +r.km <= 22.5), (r) => r.minuti / r.km);
       return [{
-        vo2max: vdot, metodo: daSforzo > daCuore ? 'miglior sforzo recente' : 'battito delle ultime corse',
+        vo2max: vdot, vo2max_inizio_piano: vdotAl(iso(d3.utcDay.offset(pd(INIZIO_PIANO), -1))), metodo: daSforzo > daCuore ? 'miglior sforzo recente' : 'battito delle ultime corse',
         corse_usate: ult.length, dal: ult[0].data, al: ult[ult.length - 1].data,
         fc_riposo: fcRip, fc_riposo_data: mRip ? mRip.data : null, fc_max: fcMax, fc_max_fonte: mMax ? 'dalle tue misure' : 'il più alto registrato in corsa',
         vo2max_orologio: mVo2 ? +mVo2.vo2max_orologio : null,
@@ -322,24 +327,28 @@
   ];
 
   // Il piano si adatta a quello che corri davvero. Dopo almeno 2 settimane guarda le ultime 3, fatti / previsti:
-  // entro il 10% non cambia; sotto, riduce (mai oltre il 40%); sopra, alza della metà dello scarto (al massimo 10%).
+  // entro il 10% non cambia; sotto, riduce (mai oltre il 40%); sopra, alza della metà dello scarto (al massimo 10%), ma non se hai esagerato (oltre il 30%).
   // La correzione svanisce in 6 settimane, e nessuna settimana supera la più alta delle 3 prima di oltre il 10% (o 2 km).
   const kmPiano = (i, reali, simulati) => {
     const [fase, km] = PIANO[i], n = Math.min(i, reali.length);
     if (n < 2 || fase === 'Gara') return km;
     const da = Math.max(0, n - 3), quota = d3.sum(reali.slice(da, n)) / d3.sum(PIANO.slice(da, n), (x) => x[1]);
-    const f = Math.abs(quota - 1) <= 0.1 ? 1 : quota > 1 ? Math.min(1.1, 1 + (quota - 1) / 2) : Math.max(0.6, quota);
+    const f = Math.abs(quota - 1) <= 0.1 || quota > 1.3 ? 1 : quota > 1 ? Math.min(1.1, 1 + (quota - 1) / 2) : Math.max(0.6, quota);
     let v = km * (1 + (f - 1) * Math.max(0, 1 - (i - n) / 6));
     if (fase === 'Riduzione') v = Math.min(v, km);
     const base = Math.max(8, d3.max(simulati.slice(Math.max(0, i - 3), i)));
     return Math.round(Math.min(v, Math.max(base * 1.1, base + 2)));
   };
 
+  // quota di tempo in Z4–Z5 (sopra l'80% del massimo) su una o più settimane
+  const quotaForte = (ww) => { const t = d3.sum(ww, (w) => w.z1 + w.z2 + w.z3 + w.z4 + w.z5); return t ? Math.round(d3.sum(ww, (w) => w.z4 + w.z5) / t * 100) : null; };
+
   dash.calc('piano', {
-    inputs: ['settimane'],
+    inputs: ['settimane', 'zone'],
     title: 'Piano verso la mezza di Ginevra',
-    description: 'Il piano di 21 settimane dal 14 dicembre 2026 alla gara del 9 maggio 2027. I km di ogni settimana si adattano a quelli corsi davvero nelle ultime 3; accanto, i km fatti e l\'esito.',
-    fn: (settimane) => {
+    description: 'Il piano di 21 settimane dal 14 dicembre 2026 alla gara del 9 maggio 2027. I km di ogni settimana si adattano a quelli corsi davvero nelle ultime 3; accanto, i km fatti e l\'esito: scarto dei km dal previsto e, se più del 40% del tempo è in Z4–Z5, "troppo intensa".',
+    fn: (settimane, zone) => {
+      const forte = new Map(zone.map((z) => [z.settimana, quotaForte([z])]));
       const fatti = new Map(settimane.map((w) => [w.settimana, w])), ora = iso(lunedi(oggi()));
       const date = PIANO.map((_, i) => iso(d3.utcDay.offset(pd(INIZIO_PIANO), 7 * i)));
       const reali = date.filter((s) => s < ora).map((s) => fatti.get(s)?.km ?? 0), iOra = date.indexOf(ora);
@@ -351,32 +360,58 @@
         const km = kmPiano(i, noti, simulati), fatto = stato === 'futura' ? null : w ? w.km : 0;
         simulati.push(stato === 'passata' ? fatto : stato === 'ora' ? Math.max(corrente, km) : km);
         const q = fatto == null ? null : fatto / km;
-        const esito = q == null ? null : q > 1.15 ? 'sopra' : q >= 0.9 ? 'centrata' : stato === 'ora' ? 'in corso' : 'sotto';
+        const pct = q == null ? 0 : Math.round((q - 1) * 100), z = fatto ? forte.get(s) : null;
+        const tipo = q == null ? null : q > 1.15 ? 'piu' : q >= 0.9 ? 'ok' : stato === 'ora' ? 'corso' : 'meno';
+        const esito = q == null ? null : [tipo === 'ok' ? 'km giusti' : tipo === 'corso' ? 'in corso' : (pct > 0 ? '+' : '−') + Math.abs(pct) + '% km', ...(z > 40 ? ['troppo intensa'] : [])].join(', ');
+        const esito_tipo = tipo === 'ok' && z > 40 ? 'intensa' : tipo;
         return {n: i + 1, settimana: s, fase, km, km_base: base, uscite, lungo: fase === 'Gara' ? lungo : Math.round(lungo * km / base), chiave,
-          fatto, corse_fatte: fatto == null ? null : w ? w.uscite : 0, esito, stato};
+          fatto, corse_fatte: fatto == null ? null : w ? w.uscite : 0, forte_pct: z, esito, esito_tipo, stato};
       });
     }
   });
 
   dash.calc('piano_info', {
-    inputs: ['piano'],
-    title: 'Settimana in corso del piano',
-    description: 'Settimane alla gara (9 maggio 2027), cosa prevede il piano per la settimana in corso, a che punto sei e i km della prossima.',
-    fn: (piano) => {
+    inputs: ['piano', 'stima', 'zone', 'attivita'],
+    title: 'Come sta andando il piano',
+    description: 'Giudizio complessivo da quattro segnali: km fatti sul previsto (ultime 3 settimane), quota di tempo in Z4–Z5 (ultime 3 settimane), carico degli ultimi 7 giorni rispetto a un limite prudente (1,3 volte la settimana più piena delle 4 prima, o il 10% sopra il piano), VO2max stimato rispetto alla retta tra l\'inizio del piano e quello che serve alla gara.',
+    fn: (piano, stima, zone, attivita) => {
       const ora = piano.find((p) => p.stato === 'ora'), mancanti = Math.max(0, Math.ceil((pd(GARA) - oggi()) / 6048e5));
       if (!ora) return [{settimane_mancanti: mancanti, ora_chiave: 'Il piano non è in corso', verdetto: '—', livello: 'neutro', lettura: ''}];
-      const it = (x) => String(r1(x)).replace('.', ','), diff = r1(ora.fatto - ora.km), pct = Math.round((ora.fatto / ora.km - 1) * 100);
+      const it = (x) => String(r1(x)).replace('.', ',');
       const passate = piano.filter((p) => p.stato === 'passata').slice(-3), dopo = piano.find((p) => p.n === ora.n + 1);
-      // bilancio: ultime 3 settimane, contando quella in corso solo se i km previsti ci sono già
+      // km: ultime 3 settimane, contando quella in corso solo se i km previsti ci sono già
       const conta = [...passate, ...(ora.fatto >= ora.km ? [ora] : [])].slice(-3);
       const quota = conta.length ? d3.sum(conta, (p) => p.fatto) / d3.sum(conta, (p) => p.km) : null;
-      const verdetto = quota == null ? 'Appena iniziato' : quota > 1.15 ? 'Sopra il piano' : quota >= 0.9 ? 'In linea' : quota >= 0.7 ? 'Un po\' indietro' : 'Indietro';
-      const livello = quota == null ? 'neutro' : quota > 1.15 || quota < 0.9 ? 'warn' : 'ok';
-      const adesso = diff > 0 ? (pct > 15 ? `Sei già ${it(diff)} km oltre il previsto (+${pct}%): fino a domenica riposo o solo corsa facile.` : 'Km della settimana fatti: fino a domenica riposo o corsa facile.')
-        : diff === 0 ? 'Km della settimana fatti.' : `Mancano ${it(-diff)} km.`;
-      const poi = !dopo ? '' : ` Prossima settimana: ${dopo.km} km` + (dopo.km === dopo.km_base ? ', come da piano.' : `, ${dopo.km > dopo.km_base ? 'alzati' : 'ridotti'} da ${dopo.km_base} in base a quello che hai corso.`);
+      const sVol = quota == null ? '' : quota < 0.7 ? 'bad' : quota < 0.9 || quota > 1.15 ? 'warn' : 'ok';
+      // intensità
+      const forte = quotaForte(zone.filter((z) => z.settimana >= INIZIO_PIANO).slice(-3)), sInt = forte == null ? '' : forte <= 25 ? 'ok' : forte <= 40 ? 'warn' : 'bad';
+      // carico: 7 giorni che finiscono "g" giorni fa
+      const sette = (g) => d3.sum(attivita.filter((r) => { const x = (oggi() - pd(r.data)) / 864e5; return isRun(r) && x >= g && x < g + 7; }), (r) => +r.km);
+      const acuto = r1(sette(0)), limite = Math.round(Math.max(15, 1.3 * d3.max(d3.range(7, 29), sette), 1.1 * ora.km));
+      const sCar = acuto > 1.4 * limite ? 'bad' : acuto > limite ? 'warn' : 'ok';
+      // forma: retta dal VO2max di partenza a quello che serve; prima di 4 settimane è solo indicativa
+      const s0 = stima[0], v0 = s0 ? s0.vo2max_inizio_piano : null, presto = ora.n <= 4;
+      const atteso = v0 == null ? null : r1(v0 + Math.max(0, s0.vo2max_obiettivo - v0) * Math.min(1, (oggi() - pd(INIZIO_PIANO)) / (pd(GARA) - pd(INIZIO_PIANO))));
+      const sFor = atteso == null ? '' : s0.vo2max >= atteso - 0.5 ? 'ok' : presto ? '' : s0.vo2max >= atteso - 2 ? 'warn' : 'bad';
+
+      const [verdetto, livello, perche] = sCar === 'bad' ? ['Stai facendo troppo', 'bad', `${it(acuto)} km in 7 giorni sono molti più del limite prudente di ${limite}: qualche giorno di riposo adesso vale più di un'altra corsa.`]
+        : sCar === 'warn' ? ['Stai salendo in fretta', 'warn', `${it(acuto)} km in 7 giorni, sopra il limite prudente di ${limite}: fino a fine settimana riposo o solo corsa facile.`]
+        : sVol === 'bad' ? ['Ti alleni troppo poco', 'bad', `Hai fatto il ${Math.round(quota * 100)}% dei km previsti: prima di tutto conta tornare a ${ora.uscite} uscite a settimana, anche corte.`]
+        : sInt === 'bad' ? ['Km bene, troppo intensi', 'warn', `Il ${forte}% del tempo è in Z4–Z5, dovrebbe essere al massimo un quarto: rallenta le corse facili.`]
+        : sVol === 'warn' && quota < 1 ? ['Un po\' indietro', 'warn', `Hai fatto il ${Math.round(quota * 100)}% dei km previsti: si recupera, senza aggiungerli tutti insieme.`]
+        : sFor === 'warn' || sFor === 'bad' ? ['Ti alleni bene, forma in ritardo', 'warn', 'I km ci sono ma il VO2max stimato cresce meno del necessario: punta sulla seduta chiave della settimana.']
+        : quota == null ? ['Appena iniziato', '', 'Il primo giudizio arriva a fine settimana.']
+        : ['In linea per Ginevra', 'ok', presto ? 'Le basi sono giuste; dalla quinta settimana si vede se cresce anche la forma.' : 'Volume, intensità e forma sono dove devono essere.'];
+      // il secondo problema, se c'è, in poche parole
+      const anche = (sCar === 'warn' || sCar === 'bad' || sVol === 'bad') && sInt === 'bad' ? ` Le corse sono anche troppo intense (${forte}% in Z4–Z5).` : '';
+      const settimana = ora.fatto >= ora.km ? '' : ` Questa settimana mancano ${it(ora.km - ora.fatto)} km.`;
+      const poi = !dopo ? '' : ` La prossima: ${dopo.km} km` + (dopo.km === dopo.km_base ? '.' : ` (${dopo.km > dopo.km_base ? 'alzati' : 'ridotti'} da ${dopo.km_base}).`);
       return [{settimane_mancanti: mancanti, ora_settimana: ora.settimana, ora_km: ora.km, ora_uscite: ora.uscite, ora_lungo: ora.lungo, ora_chiave: ora.chiave,
-        ora_fatto: ora.fatto, ora_corse: ora.corse_fatte, quota: quota == null ? null : Math.round(quota * 100), verdetto, livello, lettura: adesso + poi}];
+        ora_fatto: ora.fatto, ora_corse: ora.corse_fatte, verdetto, livello, lettura: perche + anche + settimana + poi,
+        volume: quota == null ? '—' : Math.round(quota * 100) + '%', volume_stato: sVol, volume_nota: 'dei km previsti · giusto 90–115%',
+        intensita: forte == null ? '—' : forte + '%', intensita_stato: sInt, intensita_nota: 'del tempo in Z4–Z5 · giusto fino a 25%',
+        carico: it(acuto) + ' km', carico_stato: sCar, carico_nota: `negli ultimi 7 giorni · limite prudente ${limite}`,
+        forma: s0 ? it(s0.vo2max) : '—', forma_stato: sFor, forma_nota: atteso == null ? 'VO2max stimato' : `VO2max · atteso ora ${it(atteso)}, alla gara ${it(s0.vo2max_obiettivo)}`}];
     }
   });
 
@@ -410,19 +445,23 @@
 
   const zonaDi = (bpm, max) => 1 + [0.6, 0.7, 0.8, 0.9].filter((p) => (bpm + 2.5) / max >= p).length;
   dash.calc('zone', {
-    inputs: ['battiti', 'stima'],
-    title: 'Minuti nelle zone cardio per settimana',
-    description: 'Solo corsa: minuti delle corse con cardio, divisi in 5 zone in base alla percentuale del battito massimo: Z1 sotto il 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 dal 90%.',
-    fn: (battiti, stima) => {
+    inputs: ['battiti', 'stima', 'attivita'],
+    title: 'Minuti e km nelle zone cardio per settimana',
+    description: 'Solo corsa: minuti delle corse con cardio, divisi in 5 zone in base alla percentuale del battito massimo: Z1 sotto il 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 dal 90%. I km di ogni corsa sono divisi in proporzione al tempo in ogni zona.',
+    fn: (battiti, stima, attivita) => {
       if (!stima.length) return [];
       const max = stima[0].fc_max;
       battiti = battiti.filter((r) => r.sport === 'Run');
       const per = d3.group(battiti, (r) => iso(lunedi(pd(r.data))));
+      const km = new Map(attivita.map((r) => [r.id, +r.km])), minuti = d3.rollup(battiti, (v) => d3.sum(v, (r) => +r.minuti), (r) => r.id);
       const inizio = battiti.length ? lunedi(pd(d3.min(battiti, (r) => r.data))) : lunedi(oggi());
       return d3.utcMonday.range(inizio, d3.utcDay.offset(lunedi(oggi()), 1)).map((w) => {
-        const k = iso(w), o = {settimana: k, z1: 0, z2: 0, z3: 0, z4: 0, z5: 0};
-        for (const r of per.get(k) || []) o['z' + zonaDi(+r.bpm, max)] += +r.minuti;
-        for (let z = 1; z <= 5; z++) o['z' + z] = Math.round(o['z' + z]);
+        const k = iso(w), o = {settimana: k, z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, k1: 0, k2: 0, k3: 0, k4: 0, k5: 0};
+        for (const r of per.get(k) || []) {
+          const z = zonaDi(+r.bpm, max);
+          o['z' + z] += +r.minuti; o['k' + z] += (km.get(r.id) || 0) * r.minuti / minuti.get(r.id);
+        }
+        for (let z = 1; z <= 5; z++) { o['z' + z] = Math.round(o['z' + z]); o['k' + z] = r1(o['k' + z]); }
         return o;
       });
     }
@@ -514,10 +553,19 @@
     }
   });
 
+  // ripresa: le prime 6 settimane dopo almeno 21 giorni senza correre
+  const ripresaDi = (corse, r) => {
+    for (let j = corse.indexOf(r); j > 0; j--) {
+      const pausa = giorniTra(corse[j - 1].data, corse[j].data), giorni = giorniTra(corse[j].data, r.data);
+      if (giorni > 42) return null;
+      if (pausa >= 21) return {prima: corse[j], pausa, giorni, n: corse.indexOf(r) - j + 1};
+    }
+    return null;
+  };
   dash.calc('cuore_ultime', {
     inputs: ['attivita', 'battiti', 'stima'],
     title: 'Le ultime 5 corse con cardio, commentate',
-    description: 'Per ogni corsa: efficienza (metri al minuto diviso battito medio) rispetto alla tua media, alle 4 corse con cardio prima e a quella attesa per i km corsi nelle 4 settimane prima (retta stimata su tutta la tua storia), con la quota di tempo in Z2 e sopra Z2, i giorni di riposo dalla corsa prima confrontati con le ore di recupero che quella richiedeva (TRIMP x 0,4) e le ore di recupero stimate dopo questa corsa.',
+    description: 'Per ogni corsa: efficienza (metri al minuto diviso battito medio) rispetto a quella attesa. Nelle prime 6 settimane dopo una pausa di almeno 21 giorni l\'attesa è la media delle tue riprese passate allo stesso punto (almeno 5 corse), altrimenti quella per i km corsi nelle 4 settimane prima (retta su tutta la tua storia). Poi quota di tempo nelle zone, riposo dalla corsa prima e ore di recupero stimate (TRIMP x 0,4).',
     fn: (attivita, battiti, stima) => {
       const corse = attivita.filter(isRun).sort((a, b) => d3.ascending(a.data, b.data));
       const conEf = corse.filter((r) => ef(r) != null);
@@ -534,28 +582,32 @@
         const quota = (lo, hi) => Math.round(d3.sum(rr.filter((x) => (x.bpm + 2.5) / max >= lo && (x.bpm + 2.5) / max < hi), (x) => x.minuti) / tot * 100);
         return {z2: quota(0.6, 0.7), z3: quota(0.7, 0.8), z4: quota(0.8, 9), sopra: quota(0.7, 9)};
       };
+      const fasi = new Map(conEf.map((r) => [r.id, ripresaDi(corse, r)]));
       return conEf.slice(-5).reverse().map((r) => {
+        const fase = fasi.get(r.id);
+        const simili = fase ? conEf.filter((x) => { const f = fasi.get(x.id); return f && x.data < r.data && f.prima !== fase.prima && Math.abs(f.giorni - fase.giorni) <= 10; }) : [];
         const i = conEf.indexOf(r), e = ef(r), prec = conEf.slice(Math.max(0, i - 4), i), mp = prec.length ? d3.mean(prec, ef) : null;
-        const k = km28(r), att = a + b * k, z = zone(r.id), passo = r.minuti / r.km;
+        const k = km28(r), conRiprese = simili.length >= 5, att = conRiprese ? d3.mean(simili, ef) : a + b * k, z = zone(r.id), passo = r.minuti / r.km;
         const vsAtt = Math.round((e / att - 1) * 100), vsPrec = mp ? Math.round((e / mp - 1) * 100) : null;
-        const vol = k < 0.5 ? 'quando non corri da 4 settimane' : 'con ' + String(r1(k)).replace('.', ',') + ' km nelle 4 settimane prima';
-        const parti = [vsAtt >= 3 ? 'Cuore più efficiente di quanto di solito hai ' + vol + ' (' + (vsAtt > 0 ? '+' : '') + vsAtt + '%)'
-          : vsAtt <= -3 ? 'Cuore meno efficiente di quanto di solito hai ' + vol + ' (' + vsAtt + '%)' : 'Efficienza in linea con quanto ti stai allenando'];
-        if (vsPrec != null) parti.push(vsPrec >= 3 ? 'in crescita rispetto alle corse prima' : vsPrec <= -3 ? 'in calo rispetto alle corse prima' : 'stabile rispetto alle corse prima');
-        if (z && z.sopra >= 50 && passo > facile) parti.push('quasi tutta sopra Z2 a ritmo da fondo: rallenta');
-        else if (z && z.z2 >= 50) parti.push('corsa facile fatta bene, in Z2');
+        const base = fase && ef(fase.prima) != null && fase.prima !== r ? Math.round((e / ef(fase.prima) - 1) * 100) : null, segnoTxt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+        const parti = [], confronto = conRiprese ? 'alle tue riprese passate' : 'a quanto ti alleni';
+        if (fase) parti.push(fase.prima === r ? 'Prima corsa dopo ' + fase.pausa + ' giorni di pausa' : fase.n + 'ª corsa dalla ripresa' + (base == null ? '' : Math.abs(base) < 3 ? ', cuore stabile rispetto alla prima' : ', efficienza ' + segnoTxt(base) + ' rispetto alla prima'));
+        if (!fase || conRiprese) parti.push(Math.abs(vsAtt) < (conRiprese ? 6 : 3) ? 'cuore in linea ' + (conRiprese ? 'con le tue riprese passate' : 'con quanto ti alleni') : 'cuore ' + (vsAtt > 0 ? 'più' : 'meno') + ' efficiente rispetto ' + confronto + ' (' + segnoTxt(vsAtt) + ')');
+        if (z && z.z4 >= 35 && passo > facile) parti.push('troppo tempo in Z4–Z5 per una corsa facile: rallenta');
+        else if (z && z.z4 <= 25) parti.push('intensità giusta per il fondo');
         const j = corse.indexOf(r), pr = j > 0 ? corse[j - 1] : null;
         const riposo = pr ? giorniTra(pr.data, r.data) : null, serviva = pr ? oreRecupero(pr, fcRip, max) : null;
         const rec = pr ? (riposo * 24 >= serviva ? 'ok' : riposo * 24 >= 0.75 * serviva ? 'quasi' : 'poco') : null;
-        if (rec === 'poco') parti.push('poco riposo dalla corsa prima (' + riposo + ' g, ne servivano circa ' + serviva + ' h)' + (vsPrec != null && vsPrec <= -3 ? ': il calo può venire da lì' : ''));
+        if (rec === 'poco') parti.push('poco riposo dalla corsa prima (' + riposo + ' g, ne servivano circa ' + serviva + ' h)');
         else if (rec === 'quasi') parti.push('riposo al limite dalla corsa prima (' + riposo + ' g su circa ' + serviva + ' h)');
-        else if (riposo != null && riposo >= 14) parti.push(riposo + ' giorni di pausa prima: recuperato, ma pause lunghe fanno perdere forma');
         const altri = pr ? attivita.filter((x) => !isRun(x) && x.data >= pr.data && x.data < r.data && giorniTra(x.data, r.data) <= 1) : [];
         if (altri.length) parti.push('il giorno prima: ' + altri.map((x) => x.sport).join(', '));
         return {id: r.id, data: r.data, km: r.km, passo_txt: passoTxt(passo), fc_media: r.fc_media, ef: r3(e),
           riposo_g: riposo, serviva_h: serviva, recupero: rec, recupero_dopo_h: oreRecupero(r, fcRip, max),
           vs_media: Math.round((e / my - 1) * 100), vs_prec: vsPrec, km28: r1(k), atteso: r3(att), vs_atteso: vsAtt,
-          z2_pct: z ? z.z2 : null, z3_pct: z ? z.z3 : null, z4_pct: z ? z.z4 : null, sopra_z2_pct: z ? z.sopra : null, commento: parti.join('; ') + '.'};
+          z2_pct: z ? z.z2 : null, z3_pct: z ? z.z3 : null, z4_pct: z ? z.z4 : null, sopra_z2_pct: z ? z.sopra : null, 
+          ripresa_n: fase ? fase.n : null, ripresa_da: fase ? fase.prima.data : null, pausa_g: fase ? fase.pausa : null, vs_prima: base, con_riprese: conRiprese,
+          commento: (parti.join('; ') + '.').replace(/^./, (c) => c.toUpperCase())};
       });
     }
   });
@@ -566,9 +618,18 @@
     description: 'Media delle ultime 5 corse con cardio: efficienza, scarto dalla tua media e da quella attesa per i km che fai, e tendenza (pendenza dell\'efficienza dalla più vecchia alla più recente).',
     fn: (u) => {
       if (u.length < 3) return [];
+      // ultima corsa letta nel suo contesto: fase, andamento, una sola cosa da correggere
+      const l = u[0], km = (x) => String(r1(x)).replace('.', ',');
+      const fase = l.ripresa_n == null ? `Ti stai allenando con continuità: ${km(l.km28 + +l.km)} km nelle ultime 4 settimane.`
+        : l.ripresa_n === 1 ? `È la prima corsa dopo ${l.pausa_g} giorni di pausa: un cuore meno efficiente del solito è normale.`
+        : `Stai riprendendo: ${l.ripresa_n} corse dal ${dataTxt(l.ripresa_da)}, dopo ${l.pausa_g} giorni di pausa. In questa fase un'efficienza sotto la tua media di sempre (${l.vs_media}%) è normale.`.replace(l.vs_media >= 0 ? / In questa fase.*$/ : /$^/, '');
+      const pari = Math.abs(l.vs_atteso) < (l.con_riprese ? 6 : 3);  // tra una ripresa e l'altra uno scarto fino al 5% è normale
+      const cuore = (l.vs_prima == null ? '' : l.vs_prima >= 3 ? ` Il cuore sta già rispondendo: +${l.vs_prima}% dalla prima corsa` : l.vs_prima <= -3 ? ` Il cuore oggi fatica più che alla prima corsa (${l.vs_prima}%)` : ' Il cuore è stabile dalla prima corsa')
+        + (l.ripresa_n != null && !l.con_riprese ? (l.vs_prima == null ? '' : '.') : (l.vs_prima == null ? ' Il cuore ' + (pari ? 'è ' : 'rende ') : ', ') + (l.con_riprese ? (pari ? 'in linea con le' : l.vs_atteso > 0 ? 'meglio delle' : 'un po\' sotto le') + ' tue riprese passate.' : (pari ? 'in linea con' : l.vs_atteso > 0 ? 'meglio di' : 'meno di') + ' quanto ti aspetteresti dai km che fai.'));
+      const fare = l.recupero === 'poco' ? ` Da correggere: poco riposo tra le ultime due corse (${l.riposo_g} g).` : l.z4_pct >= 35 ? ` Da correggere: il ${l.z4_pct}% del tempo in Z4–Z5, troppo per costruire la base. Rallenta finché riesci a parlare.` : ' Continua così.';
       const v = [...u].reverse(), n = v.length, mx = (n - 1) / 2, my = d3.mean(v, (r) => r.ef);
       const pend = d3.sum(v, (r, i) => (i - mx) * (r.ef - my)) / d3.sum(v, (r, i) => (i - mx) ** 2);
-      return [{ef_media: Math.round(my * 1000) / 1000, vs_media: Math.round(d3.mean(u, (r) => r.vs_media)), vs_atteso: Math.round(d3.mean(u, (r) => r.vs_atteso)),
+      return [{lettura: fase + cuore + fare, ef_media: Math.round(my * 1000) / 1000, vs_media: Math.round(d3.mean(u, (r) => r.vs_media)), vs_atteso: Math.round(d3.mean(u, (r) => r.vs_atteso)),
         tendenza: pend > 0.008 ? 'in miglioramento' : pend < -0.008 ? 'in calo' : 'stabile', pendenza: Math.round(pend * 1000) / 1000}];
     }
   });

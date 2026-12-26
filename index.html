@@ -28,6 +28,9 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sb-box .err{color:var(--color-bad);min-height:1.2em}
 .sr-esci{width:auto;padding:0 12px;font-size:13px}
 .sr-coppia{align-items:stretch}.sr-coppia>.sr-card{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:var(--cds-gap-sm)}
+.sr-coppia .sr-head-t{align-self:start}
+@media (max-width:720px){#piano-segnali{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#piano-segnali .v{color:var(--color-fg)}#piano-segnali [data-livello="ok"] .v{color:var(--color-ok)}#piano-segnali [data-livello="warn"] .v{color:var(--color-warn)}#piano-segnali [data-livello="bad"] .v{color:var(--color-bad)}
 .sr td.avviso{color:var(--color-warn)}
 .sr-stats.sei{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:720px){.sr-stats.sei{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -237,15 +240,19 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
         <div class="sr-card" id="zone-card" data-embeddable>
           <div class="sr-head">
             <div class="sr-head-t"><h2>Zone cardio a settimana</h2><span class="sr-tag corsa">corsa</span></div>
+            <div class="sr-chips"><div class="sr-seg" role="group" aria-label="Unità">
+              <button type="button" data-zone-in="min" aria-pressed="true">Min</button>
+              <button type="button" data-zone-in="km" aria-pressed="false">Km</button>
+            </div>
             <div class="sr-seg sr-finestra" role="group" aria-label="Settimane da vedere">
               <button type="button" data-finestra="12" aria-pressed="true">12 sett.</button>
               <button type="button" data-finestra="26" aria-pressed="false">26</button>
               <button type="button" data-finestra="52" aria-pressed="false">52</button>
-            </div>
+            </div></div>
           </div>
           <div class="sr-legend" data-draw="legenda-zone" data-source="zone_limiti"></div>
           <div class="sr-chart short dash-skeleton" data-draw="ch-zone" data-source="zone"></div>
-          <p class="sr-cap">Altezza: minuti. Il fondo va fatto in Z2; Z4 e Z5 sono le sedute di qualità.</p>
+          <p class="sr-cap">Altezza: <span id="zone-nota">minuti</span>. Il fondo va fatto in Z2–Z3; Z4 e Z5 sono le sedute di qualità.</p>
         </div>
       </div>
 
@@ -324,7 +331,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           <h2>Le ultime corse, commentate</h2>
           <span class="sr-pill">Tendenza: <b data-draw="cs" data-fmt="txt" data-source="cuore_sintesi" data-field="tendenza" data-row="0">—</b></span>
         </div>
-        <p class="sr-cap">Efficienza = metri al minuto diviso battito medio: più è alta, meglio è. <b>vs attesa</b> confronta l'efficienza della corsa con quella che di solito hai quando corri tanti km quanti ne avevi fatti nelle 4 settimane prima: chi corre poco ha un'efficienza più bassa, quindi è un confronto alla pari con il tuo allenamento. Z2, Z3, Z4–5: quota del tempo in ogni zona cardio. In media le ultime 5 sono <b data-draw="cs" data-fmt="pct" data-source="cuore_sintesi" data-field="vs_atteso" data-row="0">—</b>% rispetto all'attesa e <b data-draw="cs" data-fmt="pct" data-source="cuore_sintesi" data-field="vs_media" data-row="0">—</b>% rispetto alla tua media di sempre.</p>
+        <p class="sr-lead sr-now" data-draw="cs" data-fmt="txt" data-source="cuore_sintesi" data-field="lettura" data-row="0">—</p>
         <div class="sr-tw">
           <table data-source="cuore_ultime" data-row-key="id">
             <thead><tr><th data-field="data">Data</th><th class="n" data-field="km">Km</th><th class="n" data-field="passo_txt">Passo</th><th class="n" data-field="fc_media">FC</th><th class="n" data-field="ef">Efficienza</th><th class="n" data-field="vs_atteso">vs attesa</th><th class="n" data-field="z2_pct">Z2</th><th class="n" data-field="z3_pct">Z3</th><th class="n" data-field="z4_pct">Z4–5</th><th class="n" data-field="riposo_g">Riposo prima</th><th class="n" data-field="recupero_dopo_h">Recupero dopo</th><th data-field="commento">Commento</th></tr></thead>
@@ -332,6 +339,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           </table>
         </div>
         <p class="sr-cap"><b>Recupero dopo l'ultima corsa</b> (<span data-draw="rc" data-fmt="data" data-source="recupero" data-field="data" data-row="0">—</span>): circa <b data-draw="rc" data-fmt="n0" data-source="recupero" data-field="ore" data-row="0">—</b> ore, pronto per una corsa impegnativa dal <b data-draw="rc" data-fmt="data" data-source="recupero" data-field="pronto" data-row="0">—</b>. Oggi: <span data-draw="rc" data-fmt="txt" data-source="recupero" data-field="stato" data-row="0">—</span>.</p>
+        <p class="sr-cap">Efficienza: metri al minuto diviso battito medio, più è alta meglio è. <b>vs attesa</b>: dopo una pausa il confronto è con le tue riprese passate, altrimenti con i km delle 4 settimane prima.</p>
       </div>
       <div class="sr-grid2">
         <div class="sr-card" id="cuore-card" data-embeddable>
@@ -367,8 +375,14 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
             <p class="sr-lead"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_km" data-row="0">—</b> km in <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_uscite" data-row="0">—</b> uscite, la più lunga di <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_lungo" data-row="0">—</b> km. <span data-draw="g" data-fmt="txt" data-source="piano_info" data-field="ora_chiave" data-row="0">—</span>.</p>
             <p class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="lettura" data-row="0">—</p>
           </div>
-          <div class="sr-chips"><span class="sr-pill"><span class="sr-dot" data-draw="piano-dot" data-source="piano_info"></span><b data-draw="g" data-fmt="txt" data-source="piano_info" data-field="verdetto" data-row="0">—</b></span>
+          <div class="sr-chips"><span class="sr-pill"><span class="sr-dot" data-draw="piano-dot" data-stato="livello"></span><b data-draw="g" data-fmt="txt" data-source="piano_info" data-field="verdetto" data-row="0">—</b></span>
           <span class="sr-pill"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="settimane_mancanti" data-row="0">—</b>&nbsp;settimane alla gara</span></div>
+        </div>
+        <div class="sr-stats" id="piano-segnali">
+          <div class="sr-stat" data-draw="piano-dot" data-stato="volume_stato"><span class="sr-cap">Volume</span><span class="v" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="volume" data-row="0">—</span><span class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="volume_nota" data-row="0">—</span></div>
+          <div class="sr-stat" data-draw="piano-dot" data-stato="intensita_stato"><span class="sr-cap">Intensità</span><span class="v" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="intensita" data-row="0">—</span><span class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="intensita_nota" data-row="0">—</span></div>
+          <div class="sr-stat" data-draw="piano-dot" data-stato="carico_stato"><span class="sr-cap">Carico</span><span class="v" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="carico" data-row="0">—</span><span class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="carico_nota" data-row="0">—</span></div>
+          <div class="sr-stat" data-draw="piano-dot" data-stato="forma_stato"><span class="sr-cap">Forma</span><span class="v" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="forma" data-row="0">—</span><span class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="forma_nota" data-row="0">—</span></div>
         </div>
         <div class="sr-tw">
           <table data-source="piano" data-row-key="settimana">
@@ -393,7 +407,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
         <div class="sr-card" id="regole-card">
           <h2>Le regole del piano</h2>
           <ul class="sr-steps">
-            <li>Circa l'80% dei km al ritmo facile, in Z2: devi poter parlare. Una sola seduta di qualità a settimana, due nelle ultime settimane.</li>
+            <li>Circa l'80% del tempo al ritmo facile, sotto la Z4: devi poter parlare. Una sola seduta di qualità a settimana, due nelle ultime settimane.</li>
             <li>Mai più del 10% di km in più rispetto alla settimana prima. Ogni quarta settimana si scarica.</li>
             <li>Settimane 8 e 16: test di 5 km e 10 km a tutta, che aggiornano stime e ritmi.</li>
             <li>Se un dolore peggiora correndo, o due corse di fila hanno il battito alto per la velocità, fai una settimana facile.</li>
@@ -564,10 +578,10 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js?v=20261223d"></script>
-<script src="sito/calcoli.js?v=20261223d"></script>
-<script src="sito/disegni.js?v=20261223d"></script>
-<script src="sito/misure.js?v=20261223d"></script>
-<script src="sito/sblocca.js?v=20261223d"></script>
+<script src="sito/motore.js?v=20261226c"></script>
+<script src="sito/calcoli.js?v=20261226c"></script>
+<script src="sito/disegni.js?v=20261226c"></script>
+<script src="sito/misure.js?v=20261226c"></script>
+<script src="sito/sblocca.js?v=20261226c"></script>
 </body>
 </html>
