@@ -6,15 +6,14 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Sport e salute</title>
 <style>
-:root{color-scheme:dark;--color-fg:#e9eef6;--color-fg-muted:#8d99ab;--color-bg:#070a10;--color-panel:#0f141d;--color-border-line:#1f2735;--color-ok:#4fdc8f;--color-warn:#e8c94a;--color-bad:#ff6b7f;
---font-anthropic-sans:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--font-anthropic-serif:var(--font-anthropic-sans);
---cds-font-size-caption:12px;--cds-font-size-body:14px;--cds-font-size-heading:13px;--cds-font-size-title:30px;--cds-font-weight-medium:600;
---cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:14px;--cds-gap-lg:20px;--cds-pad-sm:8px;--cds-pad-md:14px;--cds-pad-lg:18px;--cds-pad-xl:28px;--cds-radius:6px;
---cds-text-secondary:#8d99ab;--cds-chart-grid:#1b2230;--cds-chart-axis:#38445a;--cds-chart-muted:#3a4559;--cds-chart-reference:#7d8aa0;
---cds-surface-popover:#f4f7fb;--cds-border:#f4f7fb;--cds-shadow-popover:0 6px 18px rgba(0,0,0,.5);
+:root{color-scheme:dark;--color-fg:#f5f5f6;--color-fg-muted:#9b9ba3;--color-bg:#0a0a0b;--color-panel:#141416;--color-border-line:#27272b;--color-ok:#4fdc8f;--color-warn:#e8c94a;--color-bad:#ff6b7f;
+--font-anthropic-sans:"Inter","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--font-anthropic-serif:var(--font-anthropic-sans);
+--cds-font-size-caption:12px;--cds-font-size-body:14px;--cds-font-size-heading:15px;--cds-font-size-title:30px;--cds-font-weight-medium:600;
+--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:14px;--cds-gap-lg:20px;--cds-pad-sm:8px;--cds-pad-md:14px;--cds-pad-lg:18px;--cds-pad-xl:28px;--cds-radius:10px;
+--cds-text-secondary:#9b9ba3;--cds-chart-grid:#303036;--cds-chart-axis:#55555e;--cds-chart-muted:#4a4a53;--cds-chart-reference:#85858f;
+--cds-surface-popover:rgba(28,28,31,.92);--cds-border:rgba(255,255,255,.1);--cds-shadow-popover:0 12px 32px rgba(0,0,0,.5);
 --sr-k1:#2fb8ec;--sr-k2:#c08cf5;--sr-k3:#ff7f9e;--sr-k4:#5fe3a1;--sr-k5:#e9df5c}
 html,body{margin:0;background:var(--color-bg)}
-body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent 70%),var(--color-bg)}
 .dash-skeleton{background:linear-gradient(90deg,var(--color-bg),var(--color-border-line),var(--color-bg));background-size:200% 100%;border-radius:var(--cds-radius);animation:sk 1.4s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 .sb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--color-bg);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
@@ -61,19 +60,19 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sr{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:flex;flex-direction:column}
 .sr p{margin:0}
 .sr h1{font-family:var(--font-anthropic-serif);font-weight:700;letter-spacing:-.01em;font-size:calc(var(--cds-font-size-title) * 1.5);line-height:1.05;margin:0}
-.sr h2{font-size:var(--cds-font-size-heading);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#cfd8e6;margin:0}
+.sr h2{font-size:var(--cds-font-size-heading);font-weight:600;letter-spacing:-.005em;color:var(--color-fg);margin:0}
 .sr h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0}
 .sr [hidden]{display:none}
 .sr-wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 var(--cds-pad-lg);box-sizing:border-box}
 /* barra di navigazione */
-.sr-nav{position:sticky;top:0;z-index:5;background:rgba(7,10,16,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--color-border-line)}
+.sr-nav{position:sticky;top:0;z-index:5;background:rgba(10,10,11,.8);backdrop-filter:blur(8px);border-bottom:1px solid var(--color-border-line)}
 .sr-nav .sr-wrap{display:flex;align-items:center;gap:var(--cds-gap-md);min-height:52px;flex-wrap:wrap}
 .sr-brand{display:flex;align-items:center;gap:8px;font-weight:var(--cds-font-weight-medium);margin-right:auto;white-space:nowrap}
 .sr-brand i{width:10px;height:10px;border-radius:50%;background:var(--sr-c-corsa);display:inline-block}
 .sr-links{display:flex;gap:2px;flex-wrap:wrap}
 .sr-links button{appearance:none;border:0;background:none;font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg-muted);padding:6px 10px;border-radius:var(--cds-radius);cursor:pointer}
-.sr-links button:hover{background:var(--color-bg)}
-.sr-links button[aria-current="true"]{color:var(--sr-k1);background:#14202f;font-weight:var(--cds-font-weight-medium)}
+.sr-links button:hover{color:var(--color-fg)}
+.sr-links button[aria-current="true"]{color:var(--color-fg);background:#212124;font-weight:var(--cds-font-weight-medium)}
 /* testata */
 .sr-hero{padding:var(--cds-pad-xl) 0 var(--cds-pad-lg);border-bottom:1px solid var(--color-border-line)}
 .sr-hero .sr-wrap{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
@@ -81,14 +80,13 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sr-top>div:first-child{display:flex;flex-direction:column;gap:8px;flex:1 1 420px;min-width:0}
 .sr-eyebrow{font-size:var(--cds-font-size-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--color-fg-muted)}
 .sr-conto{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
-.sr-conto-v{font-family:var(--font-anthropic-serif);font-weight:700;font-size:calc(var(--cds-font-size-title) * 1.5);line-height:1;color:var(--sr-c-corsa)}
+.sr-conto-v{font-family:var(--font-anthropic-serif);font-weight:700;font-size:calc(var(--cds-font-size-title) * 1.5);line-height:1.2;color:var(--sr-c-corsa)}
 .sr-chips-stato{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sr-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-border-line);border-radius:999px;padding:3px 12px 3px 10px;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);background:var(--color-panel)}
 .sr-dot{width:8px;height:8px;border-radius:50%;background:var(--color-border-line);flex:none}
 .sr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--cds-gap-md)}
 .sr-stat{display:flex;flex-direction:column;gap:4px;padding:var(--cds-pad-md);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius)}
-.sr-stat>.sr-cap:first-child{color:#cfd8e6;font-weight:600}
-.sr-stat:nth-child(5n+1) .v{color:var(--sr-k1)}.sr-stat:nth-child(5n+2) .v{color:var(--sr-k2)}.sr-stat:nth-child(5n+3) .v{color:var(--sr-k3)}.sr-stat:nth-child(5n+4) .v{color:var(--sr-k4)}.sr-stat:nth-child(5n+5) .v{color:var(--sr-k5)}
+.sr-stat>.sr-cap:first-child{color:var(--color-fg-muted);font-weight:500}
 .sr-stat .v .u{color:var(--color-fg-muted)}
 .sr-stat .v{font-family:var(--font-anthropic-serif);font-weight:700;font-size:var(--cds-font-size-title);line-height:1.1;white-space:nowrap}
 .sr-stat .u,.sr-quad .u,.sr-strip .u{font-family:var(--font-anthropic-sans);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
@@ -100,9 +98,9 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sr-sez+.sr-sez{border-top:0}
 .sr-sez .sr-wrap{display:flex;flex-direction:column;gap:var(--cds-gap-md)}
 .sr-sez-head{display:flex;align-items:baseline;gap:var(--cds-gap-md);flex-wrap:wrap}
-.sr-sez-head h2{font-size:18px;letter-spacing:.06em;color:var(--color-fg)}
+.sr-sez-head h2{font-size:22px;letter-spacing:-.015em;color:var(--color-fg)}
 .sr-sez-head h2 b{color:var(--sr-k1)}
-.sr-num{font-size:var(--cds-font-size-caption);font-weight:700;color:var(--sr-k1);font-variant-numeric:tabular-nums}
+.sr-num{font-size:var(--cds-font-size-caption);font-weight:700;font-variant-numeric:tabular-nums}
 .sr-lead{font-size:var(--cds-font-size-body);line-height:1.55;max-width:52em}
 .sr-lead b{font-weight:var(--cds-font-weight-medium)}
 .sr-cap{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);line-height:1.45}
@@ -110,41 +108,39 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sr-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:var(--cds-gap-md);align-items:start}
 .sr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--cds-gap-md);flex-wrap:wrap}
 .sr-head-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.sr-seg{display:inline-flex;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden}
-.sr-seg button{appearance:none;border:0;background:none;padding:6px 12px;font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);cursor:pointer}
-.sr-seg button+button{border-left:1px solid var(--color-border-line)}
-.sr-seg button[aria-pressed="true"]{background:var(--sr-k1);color:#04121c;font-weight:var(--cds-font-weight-medium)}
+.sr-seg{display:inline-flex;gap:2px;padding:3px;background:#1d1d20;border-radius:var(--cds-radius)}
+.sr-seg button{appearance:none;border:0;background:none;border-radius:7px;padding:4px 11px;font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);cursor:pointer}
+.sr-seg button[aria-pressed="true"]{background:#36363b;color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
 .sr-controlli{display:flex;gap:var(--cds-gap-sm);flex-wrap:wrap}
 .sr-chips{display:flex;flex-wrap:wrap;gap:6px}
 .sr-chip{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-border-line);background:none;border-radius:999px;padding:3px 10px;font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg);cursor:pointer}
 .sr-chip[aria-pressed="false"]{color:var(--color-fg-muted);opacity:.6}
 .sr-chip i{width:12px;height:3px;border-radius:2px;display:inline-block}
-.sr-legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);align-items:center}
+.sr-legend{display:flex;flex-wrap:wrap;align-content:start;gap:4px var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);align-items:center}
 .sr-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .sr-chart{position:relative;min-height:260px}
 .sr-chart.short{min-height:220px}
 .sr-chart svg text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
-.sr-chart .grid line{stroke:var(--cds-chart-grid)}
+.sr-chart .grid line{stroke-dasharray:4 4}
 .sr-chart .axis{stroke:var(--cds-chart-axis)}
 .sr-chart .ref{stroke:var(--cds-chart-reference);stroke-dasharray:4 4}
 .sr-chart .cross{stroke:var(--cds-chart-axis)}
-.sr-tip{position:absolute;color:#0f141d;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 10px;font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:2}
-.sr-tip-h{font-weight:var(--cds-font-weight-medium);color:#0f141d;margin-bottom:2px}
-.sr-tip-l{color:#4a5568;display:flex;align-items:center;gap:6px}
-.sr-tip-l i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.sr-tip{position:absolute;color:var(--color-fg);backdrop-filter:blur(10px);transition:left .12s ease-out,top .12s ease-out;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:9px 12px;font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:2}
+.sr-tip-h{font-weight:var(--cds-font-weight-medium);margin-bottom:5px}
+.sr-tip-l{color:var(--color-fg-muted);display:flex;align-items:center;gap:7px;line-height:1.65}.sr-tip-l b{margin-left:auto;padding-left:18px;color:var(--color-fg);font-weight:600;font-variant-numeric:tabular-nums}
+.sr-tip-l i{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
 .sr-strip{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:var(--cds-gap-sm) var(--cds-gap-lg)}
-.sr-strip-big{font-family:var(--font-anthropic-serif);font-weight:700;color:var(--sr-k1);font-size:var(--cds-font-size-title);line-height:1.1}
+.sr-strip-big{font-family:var(--font-anthropic-serif);font-weight:700;font-size:var(--cds-font-size-title);line-height:1.1}
 .sr-strip-v b{font-family:var(--font-anthropic-serif);font-weight:700;font-size:var(--cds-font-size-heading)}
 .sr-strip-sep{width:1px;align-self:stretch;background:var(--color-border-line)}
-.sr-big{font-family:var(--font-anthropic-serif);font-weight:700;color:var(--sr-k1);font-size:calc(var(--cds-font-size-title) * 1.3);line-height:1.1}
+.sr-big{font-family:var(--font-anthropic-serif);font-weight:700;font-size:calc(var(--cds-font-size-title) * 1.3);line-height:1.1}
 .sr-trio,.sr-quad{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
 .sr-trio>div,.sr-quad>div{display:flex;flex-direction:column;gap:2px}
-.sr-trio>div:nth-child(2) .v,.sr-quad>div:nth-child(2) .v{color:var(--sr-k2)}.sr-trio>div:nth-child(3) .v,.sr-quad>div:nth-child(3) .v{color:var(--sr-k3)}.sr-quad>div:nth-child(4) .v{color:var(--sr-k4)}
-.sr-trio .v,.sr-quad .v{font-family:var(--font-anthropic-serif);font-weight:700;color:var(--sr-k1);font-size:var(--cds-font-size-title);line-height:1.15}
+.sr-trio .v,.sr-quad .v{font-family:var(--font-anthropic-serif);font-weight:700;font-size:var(--cds-font-size-title);line-height:1.15}
 .sr-steps{margin:0;padding-left:1.2em;line-height:1.6;font-size:var(--cds-font-size-body)}
 .sr-tw{overflow-x:auto}
 .sr table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-body)}
-.sr th{text-align:left;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:11px!important;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);padding:6px 12px 6px 0;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.sr th{text-align:left;font-weight:500;font-size:12px!important;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);padding:6px 12px 6px 0;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
 .sr td{padding:9px 12px 9px 0;border-bottom:1px solid var(--color-border-line);vertical-align:top;line-height:1.45}
 .sr td.n,.sr th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sr td.d{white-space:nowrap;color:var(--color-fg-muted)}
@@ -159,7 +155,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sr a{color:inherit}
 .sr-err{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);padding:var(--cds-pad-md) 0}
 .sr-now{border-left:3px solid var(--sr-c-corsa);padding:2px 0 2px var(--cds-pad-md);display:flex;flex-direction:column;gap:2px}
-.sr tr.ora td{font-weight:var(--cds-font-weight-medium);background:#13202f}
+.sr tr.ora td{font-weight:var(--cds-font-weight-medium);background:#1e1e22}
 .sr tr.passata td{color:var(--color-fg-muted)}
 .sr-form{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:flex-end}
 .sr-form label{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
@@ -169,6 +165,36 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sr-chiudi{appearance:none;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);border-radius:var(--cds-radius);width:30px;height:30px;font-size:18px;line-height:1;cursor:pointer}
 .sr-foot{padding:var(--cds-pad-lg) 0 var(--cds-pad-xl);border-top:1px solid var(--color-border-line)}
 @media (max-width:620px){.sr-conto{align-items:flex-start;text-align:left}.sr-links button{padding:6px 7px}}
+/* apertura */
+.sr-hero{border-bottom:0;background:radial-gradient(900px 480px at 18% -60px,rgba(127,140,255,.16),transparent 70%),radial-gradient(800px 460px at 85% -80px,rgba(47,184,236,.13),transparent 70%)}
+.sr-top{align-items:center}.sr h1{font-size:34px;letter-spacing:-.025em}
+.sr-bento{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:var(--cds-gap-md)}
+@media (max-width:620px){.sr-meta{text-align:left}}
+@media (max-width:900px){.sr-bento{grid-template-columns:minmax(0,1fr)}}
+.sr-viaggio .sr-conto-v{font-size:clamp(38px,6vw,60px);letter-spacing:-.04em;line-height:1.25;padding-right:.05em;background:linear-gradient(90deg,#a5aeff,#2fb8ec 60%,#3ddc97);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sr-meta{display:flex;flex-direction:column;text-align:right}.sr-meta b{font-size:24px;letter-spacing:-.02em;line-height:1.25}
+.sr-chart svg text.forte{fill:var(--color-fg);font-weight:600}
+.sr-anelli{display:flex;flex-direction:column;align-items:center;gap:14px;margin:auto 0;padding:6px 0}
+.sr-anelli text{fill:var(--color-fg-muted);font-size:12px}.sr-anelli .centro{fill:var(--color-fg);font-size:27px;font-weight:700;letter-spacing:-.03em}
+.sr-anelli-l{width:100%;font-size:var(--cds-font-size-body)}.sr-anelli-l>div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--color-border-line)}.sr-anelli-l>div:last-child{border:0}
+.sr-anelli-l i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px}.sr-anelli-l span span{color:var(--color-fg-muted)}.sr-anelli-l b{font-variant-numeric:tabular-nums}
+.sr-ultima b{color:var(--color-fg)}
+#kpi .sr-stat{overflow:hidden;padding-bottom:0}.sr-spark{height:46px;margin:auto calc(var(--cds-pad-md) * -1) 0}
+.sr-cal-l{display:flex;align-items:center;gap:4px}.sr-cal-l i{width:12px;height:12px;border-radius:4px;background:var(--sr-c-corsa)}.sr-cal-l i:first-of-type{margin-left:4px}.sr-cal-l i:last-of-type{margin-right:4px}
+.polso{transform-box:fill-box;transform-origin:center;animation:polso 2s ease-out infinite}
+@keyframes polso{from{transform:scale(1);opacity:.7}to{transform:scale(3.6);opacity:0}}
+.anello{animation:anello 1.2s cubic-bezier(.3,.7,.2,1) backwards}
+@keyframes anello{from{stroke-dasharray:0 600}}
+.entra .casella{animation:casella .4s ease-out backwards}@keyframes casella{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.polso,.anello,.entra .casella{animation:none}}
+/* entrata dei grafici */
+.sr-card,.sr-stat{border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.entra .vela{animation:vela 1.1s cubic-bezier(.85,0,.15,1) backwards}
+.entra .col{transform-box:fill-box;transform-origin:50% 100%;animation:cresce .7s cubic-bezier(.2,.8,.2,1) backwards}
+.sr-chart .col{transition:opacity .15s}
+@keyframes vela{from{clip-path:inset(-10px 100% -10px -10px)}to{clip-path:inset(-10px)}}
+@keyframes cresce{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:reduce){.entra .vela,.entra .col{animation:none}}
 @media print{.sr-nav{display:none}.sr-sez{break-before:page}}
 </style>
 
@@ -192,25 +218,35 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
   <header class="sr-hero" id="intro">
     <div class="sr-wrap">
       <div class="sr-top">
-        <div>
-          <span class="sr-eyebrow">Report personale · corsa, sport, cuore e peso · dati Strava, Garmin e Renpho</span>
-          <h1>Il mio report di sport e salute</h1>
-          <div class="sr-chips-stato">
+        <h1>Sport e salute</h1>
+        <div class="sr-chips-stato">
             <span class="sr-pill"><span class="sr-dot" data-draw="stato-dot" data-source="forma" data-field="pct" data-row="0"></span><span data-draw="stato-nome">—</span></span>
-            <span class="sr-pill">Ginevra: obiettivo <b data-draw="obiettivo" data-cosa="passo">—</b>/km · <b data-draw="obiettivo" data-cosa="tempo">—</b></span>
-            <span class="sr-pill sr-agg"><i></i>Controllato Garmin <b data-controllo>—</b> · ultima corsa <b data-draw="k" data-fmt="data" data-source="kpi" data-field="ultima_data" data-row="0">—</b></span>
             <span class="sr-pill">Ultimi 14 giorni: <b data-draw="f" data-fmt="n1" data-source="forma" data-field="rec_km_sett" data-row="0">—</b>&nbsp;km/sett., nelle 4 sett. prima <b data-draw="f" data-fmt="n1" data-source="forma" data-field="prima_km_sett" data-row="0">—</b></span>
-          </div>
+            <span class="sr-pill sr-agg"><i></i>Controllato Garmin <b data-controllo>—</b> · ultima corsa <b data-draw="k" data-fmt="data" data-source="kpi" data-field="ultima_data" data-row="0">—</b></span>
         </div>
-        <div class="sr-conto"><span class="sr-conto-v" data-draw="conto">—</span><span class="sr-cap">alla mezza di Ginevra · <span data-draw="obiettivo" data-cosa="data">—</span></span></div>
+      </div>
+      <div class="sr-bento">
+        <div class="sr-card sr-viaggio" id="viaggio-card" data-embeddable>
+          <div class="sr-head">
+            <div><span class="sr-cap">Alla mezza di Ginevra · <span data-draw="obiettivo" data-cosa="data">—</span></span><div class="sr-conto-v" data-draw="conto">—</div></div>
+            <div class="sr-meta"><span class="sr-cap">Obiettivo</span><b data-draw="obiettivo" data-cosa="tempo">—</b><span class="sr-cap"><span data-draw="obiettivo" data-cosa="passo">—</span>/km</span></div>
+          </div>
+          <div class="sr-chart dash-skeleton" data-draw="ch-viaggio" data-source="piano"></div>
+          <p class="sr-cap sr-legend"><span><i style="background:var(--sr-c-corsa)"></i>Km corsi a settimana</span><span><i style="background:#3ddc97"></i>Km previsti dal piano</span></p>
+        </div>
+        <div class="sr-card" id="anelli-card" data-embeddable>
+          <div class="sr-head-t"><h2>Questa settimana</h2><span class="sr-pill"><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="tipo_txt" data-row="0">—</span></span></div>
+          <div class="sr-anelli" data-draw="ch-anelli" data-source="piano"></div>
+          <p class="sr-cap"><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="nota" data-row="0">—</span></p>
+          <p class="sr-cap sr-ultima">Ultima corsa <b><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="ultima" data-row="0">—</span></b> · <span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="ultima_nota" data-row="0">—</span></p>
+        </div>
       </div>
       <div class="sr-stats" id="kpi">
-        <div class="sr-stat corsa" id="kpi-settimana" data-embeddable><span class="sr-cap">Km di corsa questa settimana</span><span class="v"><span data-draw="w" data-fmt="n1" data-source="settimana_kpi" data-field="corsa_km" data-row="0">—</span> <span class="u">/ <span data-draw="w" data-fmt="n0" data-source="settimana_kpi" data-field="piano_km" data-row="0">—</span> del piano</span></span><span class="sr-cap">Settimana scorsa <span data-draw="w" data-fmt="n1" data-source="settimana_kpi" data-field="scorsa_corsa_km" data-row="0">—</span> km · tempo <span data-draw="w" data-fmt="txt" data-source="settimana_kpi" data-field="tempo_txt" data-row="0">—</span></span></div>
-        <div class="sr-stat corsa" id="kpi-mezza" data-embeddable><span class="sr-cap">Mezza maratona stimata oggi</span><span class="v" data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_txt" data-row="0">—</span><span class="sr-cap"><span data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_passo" data-row="0">—</span>/km · obiettivo <span data-draw="obiettivo" data-cosa="tempo">—</span></span></div>
-        <div class="sr-stat corsa" id="kpi-vo2" data-embeddable><span class="sr-cap">VO2max stimato</span><span class="v" data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</span><span class="sr-cap">Per l'obiettivo serve <span data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_obiettivo" data-row="0">—</span></span></div>
-        <div class="sr-stat corsa" id="kpi-cuore" data-embeddable><span class="sr-cap">Efficienza del cuore, ultime 4 corse</span><span class="v" data-draw="c" data-fmt="n2" data-source="cuore" data-field="ora_ef" data-row="0">—</span><span class="sr-cap">Il tuo massimo <span data-draw="c" data-fmt="n2" data-source="cuore" data-field="top_ef" data-row="0">—</span></span></div>
-        <div class="sr-stat" id="kpi-riposo" data-embeddable><span class="sr-cap">Battito a riposo</span><span class="v"><span data-draw="s" data-fmt="n0" data-source="stima" data-field="fc_riposo" data-row="0">—</span> <span class="u">bpm</span></span><span class="sr-cap" data-draw="s" data-fmt="fonte-riposo" data-source="stima" data-field="fc_riposo_data" data-row="0">—</span></div>
-        <div class="sr-stat" id="kpi-peso" data-embeddable><span class="sr-cap">Peso</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="ultimo" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap"><span data-draw="p" data-fmt="data" data-source="peso_kpi" data-field="ultima_data" data-row="0">—</span><span data-draw="se-obiettivo" hidden> · mancano <span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="manca" data-row="0">—</span> kg</span></span></div>
+        <div class="sr-stat corsa" id="kpi-mezza" data-embeddable><span class="sr-cap">Mezza maratona stimata oggi</span><span class="v" data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_txt" data-row="0">—</span><span class="sr-cap"><span data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_passo" data-row="0">—</span>/km · obiettivo <span data-draw="obiettivo" data-cosa="tempo">—</span></span><div class="sr-spark" data-draw="spark" data-k="mezza"></div></div>
+        <div class="sr-stat corsa" id="kpi-vo2" data-embeddable><span class="sr-cap">VO2max stimato</span><span class="v" data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</span><span class="sr-cap">Per l'obiettivo serve <span data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_obiettivo" data-row="0">—</span></span><div class="sr-spark" data-draw="spark" data-k="vo2"></div></div>
+        <div class="sr-stat corsa" id="kpi-cuore" data-embeddable><span class="sr-cap">Efficienza del cuore, ultime 4 corse</span><span class="v" data-draw="c" data-fmt="n2" data-source="cuore" data-field="ora_ef" data-row="0">—</span><span class="sr-cap">Il tuo massimo <span data-draw="c" data-fmt="n2" data-source="cuore" data-field="top_ef" data-row="0">—</span></span><div class="sr-spark" data-draw="spark" data-k="cuore"></div></div>
+        <div class="sr-stat" id="kpi-riposo" data-embeddable><span class="sr-cap">Battito a riposo</span><span class="v"><span data-draw="s" data-fmt="n0" data-source="stima" data-field="fc_riposo" data-row="0">—</span> <span class="u">bpm</span></span><span class="sr-cap" data-draw="s" data-fmt="fonte-riposo" data-source="stima" data-field="fc_riposo_data" data-row="0">—</span><div class="sr-spark" data-draw="spark" data-k="riposo"></div></div>
+        <div class="sr-stat" id="kpi-peso" data-embeddable><span class="sr-cap">Peso</span><span class="v"><span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="ultimo" data-row="0">—</span> <span class="u">kg</span></span><span class="sr-cap"><span data-draw="p" data-fmt="data" data-source="peso_kpi" data-field="ultima_data" data-row="0">—</span><span data-draw="se-obiettivo" hidden> · mancano <span data-draw="p" data-fmt="n1" data-source="peso_kpi" data-field="manca" data-row="0">—</span> kg</span></span><div class="sr-spark" data-draw="spark" data-k="peso"></div></div>
       </div>
       <p class="sr-cap">Tutti i numeri sono di <span class="sr-tag corsa">corsa</span>, tranne dove c'è l'etichetta <span class="sr-tag tutti">tutti gli sport</span>.</p>
     </div>
@@ -234,13 +270,8 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 
       <div class="sr-grid2 sr-coppia">
         <div class="sr-card" id="giorni-card" data-embeddable>
-          <div class="sr-head-t"><h2>Questa settimana</h2><span class="sr-tag corsa">corsa</span><span class="sr-pill"><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="tipo_txt" data-row="0">—</span></span></div>
-          <div class="sr-sett">
-            <div><b><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="km" data-row="0">—</span></b><span class="sr-cap">km fatti / previsti</span></div>
-            <div><b><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="corse" data-row="0">—</span></b><span class="sr-cap">corse fatte / previste</span></div>
-            <div><b><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="ultima" data-row="0">—</span></b><span class="sr-cap">dall'ultima corsa<br><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="ultima_nota" data-row="0">—</span></span></div>
-            <p class="sr-cap" data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="nota" data-row="0">—</p>
-          </div>
+          <div class="sr-head-t"><h2>Giorno per giorno</h2><span class="sr-tag corsa">corsa</span></div>
+          <p class="sr-cap">Questa settimana <b><span data-draw="w" data-fmt="n1" data-source="settimana_kpi" data-field="corsa_km" data-row="0">—</span> km</b> in <span data-draw="w" data-fmt="txt" data-source="settimana_kpi" data-field="tempo_txt" data-row="0">—</span>, la scorsa <span data-draw="w" data-fmt="n1" data-source="settimana_kpi" data-field="scorsa_corsa_km" data-row="0">—</span> km.</p>
           <div class="sr-chart short dash-skeleton" data-draw="ch-giorni" data-source="giorni"></div>
           <p class="sr-cap sr-legend mini"><span>Km al giorno per zona:</span><span><i style="background:#4a8cff"></i>Z1</span><span><i style="background:#3ddc97"></i>Z2</span><span><i style="background:#ecd94f"></i>Z3</span><span><i style="background:#ff9a3d"></i>Z4</span><span><i style="background:#ff4f6d"></i>Z5</span></p>
         </div>
@@ -261,6 +292,12 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           <div class="sr-chart short dash-skeleton" data-draw="ch-zone" data-source="zone"></div>
           <p class="sr-cap">Altezza: <span id="zone-nota">km, divisi in base al tempo in ogni zona</span>. Il fondo va fatto in Z2–Z3; Z4 e Z5 sono le sedute di qualità.</p>
         </div>
+      </div>
+
+      <div class="sr-card" id="calendario-card" data-embeddable>
+        <div class="sr-head"><div class="sr-head-t"><h2>Calendario</h2><span class="sr-tag tutti">tutti gli sport</span><span class="sr-cap" id="cal-nota"></span></div>
+          <div class="sr-cal-l sr-cap">meno<i style="opacity:.28"></i><i style="opacity:.5"></i><i style="opacity:.74"></i><i></i>più minuti</div></div>
+        <div class="sr-chart dash-skeleton" style="min-height:0" data-draw="ch-calendario" data-source="calendario"></div>
       </div>
 
       <div class="sr-card" id="sport-card" data-embeddable>
@@ -391,6 +428,9 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
           <div class="sr-stat" data-draw="piano-dot" data-stato="carico_stato"><span class="sr-cap">Carico</span><span class="v" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="carico" data-row="0">—</span><span class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="carico_nota" data-row="0">—</span></div>
           <div class="sr-stat" data-draw="piano-dot" data-stato="forma_stato"><span class="sr-cap">Forma</span><span class="v" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="forma" data-row="0">—</span><span class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="forma_nota" data-row="0">—</span></div>
         </div>
+        <div class="sr-chart dash-skeleton" data-draw="ch-piano" data-source="piano"></div>
+        <p class="sr-cap">Barra vuota: km previsti. Barra piena: km corsi (il numero sopra le settimane passate). Passa sopra una settimana per vedere la seduta chiave.</p>
+        <details><summary>Settimane in tabella</summary>
         <div class="sr-tw">
           <table data-source="piano" data-row-key="settimana">
             <thead><tr><th data-field="n">#</th><th data-field="settimana">Dal</th><th data-field="fase">Fase</th><th class="n" data-field="km">Km</th><th class="n" data-field="uscite">Uscite</th><th class="n" data-field="lungo">Lungo</th><th data-field="chiave">Seduta chiave</th><th class="n" data-field="fatto">Fatti</th><th data-field="esito">Esito</th></tr></thead>
@@ -399,6 +439,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
         </div>
         <div class="sr-head"><p class="sr-cap">I km si adattano a quelli che corri davvero nelle ultime 3 settimane, e la seduta chiave salta se hai corso troppo, troppo poco o troppo forte; tra parentesi il piano iniziale, quando cambia.</p>
           <button type="button" class="sr-chip" id="piano-tutto">Mostra tutte le 21 settimane</button></div>
+        </details>
       </div>
       <div class="sr-grid2">
         <div class="sr-card" id="obiettivo-card" data-embeddable>
@@ -585,10 +626,11 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js?v=20261228d"></script>
-<script src="sito/calcoli.js?v=20261228d"></script>
-<script src="sito/disegni.js?v=20261228d"></script>
-<script src="sito/misure.js?v=20261228d"></script>
-<script src="sito/sblocca.js?v=20261228d"></script>
+<script src="sito/motore.js?v=20261229d"></script>
+<script src="sito/calcoli.js?v=20261229d"></script>
+<script src="sito/disegni.js?v=20261229d"></script>
+<script src="sito/apertura.js?v=20261229d"></script>
+<script src="sito/misure.js?v=20261229d"></script>
+<script src="sito/sblocca.js?v=20261229d"></script>
 </body>
 </html>

@@ -24,17 +24,41 @@
   };
   const canvas = document.createElement('canvas');
   SR.larghezza = (testi) => { const c = canvas.getContext('2d'); c.font = '12px system-ui, sans-serif'; return d3.max(testi, (t) => c.measureText(t).width) || 0; };
+  // stile dei grafici ispirato a Bklit UI (MIT): griglia tratteggiata che svanisce, aree sfumate, barre arrotondate
+  let progressivo = 0;
+  const entrati = new WeakSet();
+  const occhio = 'IntersectionObserver' in window ? new IntersectionObserver((voci) => voci.forEach((v) => {
+    if (!v.isIntersecting) return;
+    occhio.unobserve(v.target); v.target.classList.add('entra'); setTimeout(() => v.target.classList.remove('entra'), 1500);
+  }), {threshold: 0.25}) : null;
+  // linea morbida con sotto un'area sfumata
+  SR.curva = (F, serie, x, y, colore, o = {}) => {
+    const def = o.def || (() => true), fondo = o.fondo ?? F.ih;
+    const largo = d3.extent(serie, x); // sui tratti corti l'area sembra un blocco: resta solo la linea
+    if (o.area !== false && (o.sempre || largo[1] - largo[0] >= 60)) {
+      const id = 'sf' + (++progressivo), alto = o.alto ?? 0;
+      const gr = F.svg.append('linearGradient').attr('id', id).attr('gradientUnits', 'userSpaceOnUse').attr('x1', 0).attr('x2', 0).attr('y1', alto).attr('y2', fondo);
+      [[0, 0.38], [1, 0]].forEach(([p, q]) => gr.append('stop').attr('offset', p).style('stop-color', colore).style('stop-opacity', q));
+      F.g.append('path').datum(serie).attr('class', 'vela').attr('fill', `url(#${id})`).attr('d', d3.area().curve(d3.curveMonotoneX).defined(def).x(x).y0(fondo).y1(y));
+    }
+    return F.g.append('path').datum(serie).attr('class', 'vela').attr('fill', 'none').style('stroke', colore).attr('stroke-width', o.w || 2)
+      .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line().curve(d3.curveMonotoneX).defined(def).x(x).y(y));
+  };
   SR.cornice = (el, h, m, label) => {
+    if (occhio && !entrati.has(el)) { entrati.add(el); occhio.observe(el); }
     el.replaceChildren();
     const W = Math.max(260, el.clientWidth);
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', h).attr('role', 'img').attr('aria-label', label).style('display', 'block');
     const tip = d3.select(el).append('div').attr('class', 'sr-tip').attr('hidden', true);
-    return {W, svg, tip, iw: W - m.l - m.r, ih: h - m.t - m.b, g: svg.append('g').attr('transform', `translate(${m.l},${m.t})`)};
+    const gid = 'gr' + (++progressivo), iw = W - m.l - m.r;
+    const gr = svg.append('linearGradient').attr('id', gid).attr('gradientUnits', 'userSpaceOnUse').attr('x1', 0).attr('x2', iw).attr('y1', 0).attr('y2', 0);
+    [[0, 0], [0.08, 1], [0.92, 1], [1, 0]].forEach(([p, q]) => gr.append('stop').attr('offset', p).style('stop-color', 'var(--cds-chart-grid)').style('stop-opacity', q));
+    return {W, svg, tip, iw, riga: `url(#${gid})`, ih: h - m.t - m.b, g: svg.append('g').attr('transform', `translate(${m.l},${m.t})`)};
   };
   SR.mostra = (el, tip, evt, titolo, righe) => {
     tip.attr('hidden', null).selectAll('*').remove();
     tip.append('div').attr('class', 'sr-tip-h').text(titolo);
-    righe.forEach(([testo, colore]) => { const l = tip.append('div').attr('class', 'sr-tip-l'); if (colore) l.append('i').style('background', colore); l.append('span').text(testo); });
+    righe.forEach(([testo, colore]) => { const l = tip.append('div').attr('class', 'sr-tip-l'); if (colore) l.append('i').style('background', colore); const c = colore && /^([^:]+): (.+)$/.exec(testo); l.append('span').text(c ? c[1] : testo); if (c) l.append('b').text(c[2]); });
     const [x, y] = d3.pointer(evt, el), w = tip.node().offsetWidth;
     let left = x + 14; if (left + w > el.clientWidth) left = x - 14 - w; if (left < 0) left = 0;
     tip.style('left', left + 'px').style('top', Math.max(0, y - 40) + 'px');
@@ -42,10 +66,9 @@
   SR.griglia = (F, y, ticks, fmt) => {
     const g = F.g.append('g').attr('class', 'grid');
     ticks.forEach((t) => {
-      g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', y(t)).attr('y2', y(t));
+      g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', y(t)).attr('y2', y(t)).style('stroke', F.riga);
       F.g.append('text').attr('x', -8).attr('y', y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(fmt(t));
     });
-    F.g.append('line').attr('class', 'axis').attr('x1', 0).attr('x2', F.iw).attr('y1', F.ih).attr('y2', F.ih);
   };
 
   // celle di testo
@@ -113,15 +136,17 @@
     const y = y0.range([F.ih, 0]);
     const x = d3.scaleBand().domain(righe.map((r) => r.settimana)).range([0, F.iw]).padding(righe.length > 30 ? 0.15 : 0.3);
     SR.griglia(F, y, ticks, SR.f0);
-    righe.forEach((r) => {
+    const colonne = righe.map((r, j) => {
+      const col = F.g.append('g').attr('class', 'col').style('animation-delay', Math.round(j / righe.length * 350) + 'ms');
       let base = 0;
-      serie.forEach((s, i) => {
+      serie.forEach((s) => {
         const v = r[s.k] || 0; if (!v) return;
-        const top = base + v, gap = base > 0 ? 1 : 0;
-        F.g.append('rect').attr('x', x(r.settimana)).attr('width', x.bandwidth()).attr('y', y(top)).attr('height', Math.max(0, y(base) - y(top) - gap))
-          .attr('rx', i === serie.length - 1 || !serie.slice(i + 1).some((t) => r[t.k]) ? Math.min(3, x.bandwidth() / 2) : 0).style('fill', s.c);
+        const top = base + v, gap = base > 0 ? 2 : 0, alt = Math.max(0, y(base) - y(top) - gap);
+        col.append('rect').attr('x', x(r.settimana)).attr('width', x.bandwidth()).attr('y', y(top)).attr('height', alt)
+          .attr('rx', Math.min(4, x.bandwidth() / 3, alt / 2)).style('fill', s.c);
         base = top;
       });
+      return col;
     });
     // totale sopra ogni barra, finché ci sta
     if (o.tot && x.step() >= 17) righe.forEach((r) => {
@@ -130,14 +155,13 @@
     });
     const passo = Math.ceil(righe.length / Math.max(1, Math.floor(F.iw / 48)));
     righe.forEach((r, i) => { if ((righe.length - 1 - i) % passo === 0) F.g.append('text').attr('x', x(r.settimana) + x.bandwidth() / 2).attr('y', F.ih + 17).attr('text-anchor', 'middle').text(etichettaSett(r.settimana)); });
-    const hl = F.g.append('rect').attr('fill', 'currentColor').attr('opacity', 0.06).attr('y', 0).attr('height', F.ih).style('display', 'none');
     F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
       .on('pointermove', (evt) => {
         const [px] = d3.pointer(evt), i = Math.max(0, Math.min(righe.length - 1, Math.floor(px / x.step()))), r = righe[i];
-        hl.style('display', null).attr('x', x(r.settimana) - (x.step() - x.bandwidth()) / 2).attr('width', x.step());
+        colonne.forEach((c, j) => c.attr('opacity', j === i ? 1 : 0.35));
         SR.mostra(el, F.tip, evt, 'Settimana dal ' + SR.dataTxt(r.settimana), [...serie].reverse().map((s) => [s.n + ': ' + o.fmt(r[s.k] || 0, r, s), s.c]));
       })
-      .on('pointerleave', () => { hl.style('display', 'none'); F.tip.attr('hidden', true); });
+      .on('pointerleave', () => { colonne.forEach((c) => c.attr('opacity', 1)); F.tip.attr('hidden', true); });
   };
 
   dash.draw('ch-sport', (el) => {
@@ -183,8 +207,8 @@
       const v = r.questa; if (!v) return;
       const quote = r.zone_questa, w = Math.min(48, x.bandwidth()), x0 = x(r.giorno) + (x.bandwidth() - w) / 2, id = 'g-' + r.giorno;
       // barra alta quanto i km, divisa per la quota di tempo in ogni zona
-      F.svg.append('clipPath').attr('id', id).append('rect').attr('x', x0).attr('width', w).attr('y', y(v)).attr('height', F.ih - y(v)).attr('rx', Math.min(3, w / 2));
-      const b = F.g.append('g').attr('clip-path', `url(#${id})`);
+      F.svg.append('clipPath').attr('id', id).append('rect').attr('x', x0).attr('width', w).attr('y', y(v)).attr('height', F.ih - y(v)).attr('rx', Math.min(6, w / 3));
+      const b = F.g.append('g').attr('class', 'col').append('g').attr('clip-path', `url(#${id})`);
       let base = 0;
       (quote || [1]).forEach((q, i) => {
         if (!q) return;
@@ -298,12 +322,10 @@
     if (SR.sel && (SR.sel.modo === 'mese') === (modo === 'mese')) {
       F.g.append('rect').attr('x', x(SR.sel.x) - 6).attr('width', 12).attr('y', 0).attr('height', F.ih).attr('rx', 3).attr('fill', 'currentColor').attr('opacity', 0.07);
     }
-    const linea = d3.line().x((r) => x(r.x)).y((r) => y(r[mis]));
     [...vis].reverse().forEach((a) => {
       const serie = (perAnno.get(a) || []).sort((p, q) => p.x - q.x);
       const corrente = a === anni[0];
-      F.g.append('path').datum(serie).attr('fill', 'none').style('stroke', coloreAnno(anni, a)).attr('stroke-width', corrente ? 2.5 : 1.75)
-        .attr('stroke-linejoin', 'round').attr('d', linea);
+      SR.curva(F, serie, (r) => x(r.x), (r) => y(r[mis]), coloreAnno(anni, a), {area: corrente, w: corrente ? 2.5 : 1.75});
       if (modo === 'mese' && serie.length) {
         F.g.append('g').selectAll('circle').data(serie).join('circle').attr('cx', (r) => x(r.x)).attr('cy', (r) => y(r[mis])).attr('r', 3.5)
           .style('fill', coloreAnno(anni, a)).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
@@ -363,8 +385,7 @@
     // la linea si interrompe sulle pause di oltre 4 settimane
     const conM = pts.filter((r) => r.media4 != null);
     const segm = []; conM.forEach((r, i) => { if (!i || (SR.pd(r.data) - SR.pd(conM[i - 1].data)) / 864e5 >= 28) segm.push([]); segm[segm.length - 1].push(r); });
-    segm.forEach((s) => F.g.append('path').datum(s).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
-      .attr('d', d3.line().x((r) => x(tx(r))).y((r) => y(r.media4))));
+    segm.forEach((s) => SR.curva(F, s, (r) => x(tx(r)), (r) => y(r.media4), dash.colors[0]));
     F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
       .on('pointermove', (evt) => {
         const [px] = d3.pointer(evt); const d = d3.least(pts, (p) => Math.abs(x(tx(p)) - px));
@@ -412,8 +433,7 @@
     }
     // media di 30 giorni, interrotta sulle pause di oltre 60 giorni
     const segm = []; pts.forEach((r, i) => { if (!i || (tx(r) - tx(pts[i - 1])) / 864e5 > 60) segm.push([]); segm[segm.length - 1].push(r); });
-    segm.forEach((sg) => F.g.append('path').datum(sg).attr('fill', 'none').style('stroke', dash.colors[1]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
-      .attr('d', d3.line().x((r) => x(tx(r))).y((r) => y(r.media30))));
+    segm.forEach((sg) => SR.curva(F, sg, (r) => x(tx(r)), (r) => y(r.media30), dash.colors[1]));
     const dots = F.g.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (r) => x(tx(r))).attr('cy', (r) => y(r.kg)).attr('r', 3.5)
       .style('fill', dash.colors[1]).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
     F.g.append('text').attr('x', x(tx(u)) + 8).attr('y', y(u.kg)).attr('dy', '0.32em').style('fill', 'var(--color-fg)').text(SR.f1(u.kg) + ' kg');
@@ -454,7 +474,7 @@
     const y = y0.range([F.ih, 0]), tx = (r) => SR.pd(r.data), x = d3.scaleUtc().domain(d3.extent(pts, tx)).range([0, F.iw]);
     SR.griglia(F, y, ticks, SR.f0);
     x.ticks(4).forEach((d) => F.g.append('text').attr('x', x(d)).attr('y', F.ih + 18).attr('text-anchor', 'middle').text(SR.MESI[d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2)));
-    F.g.append('path').datum(pts).attr('fill', 'none').style('stroke', dash.colors[4]).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(tx(r))).y((r) => y(r.cm)));
+    SR.curva(F, pts, (r) => x(tx(r)), (r) => y(r.cm), dash.colors[4]);
     const dots = F.g.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (r) => x(tx(r))).attr('cy', (r) => y(r.cm)).attr('r', 4)
       .style('fill', dash.colors[4]).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
     F.g.append('rect').attr('width', F.iw).attr('height', F.ih).attr('fill', 'transparent')
@@ -484,17 +504,16 @@
     const yo = yo0.range([hTop, 0]), yk = yk0.range([hTop + gap + hBot, hTop + gap]);
     // pannello alto: ore
     F.g.append('text').attr('x', 0).attr('y', -8).style('fill', 'var(--color-fg)').text('Ore di sport al mese (tutti gli sport)');
-    to.forEach((t) => { F.g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', yo(t)).attr('y2', yo(t)).style('stroke', 'var(--cds-chart-grid)'); F.g.append('text').attr('x', -8).attr('y', yo(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(SR.f0(t)); });
-    const barre = F.g.append('g').selectAll('rect').data(mesi).join('rect').attr('x', (r) => x(r.mese)).attr('width', x.bandwidth())
+    to.forEach((t) => { F.g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', yo(t)).attr('y2', yo(t)).attr('stroke-dasharray', '4 4').style('stroke', F.riga); F.g.append('text').attr('x', -8).attr('y', yo(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(SR.f0(t)); });
+    const barre = F.g.append('g').attr('class', 'col').selectAll('rect').data(mesi).join('rect').attr('x', (r) => x(r.mese)).attr('width', x.bandwidth())
       .attr('y', (r) => yo(r.ore)).attr('height', (r) => Math.max(0, hTop - yo(r.ore))).attr('rx', Math.min(3, x.bandwidth() / 2)).style('fill', dash.colors[0]);
     // pannello basso: peso
     F.g.append('text').attr('x', 0).attr('y', hTop + gap - 10).style('fill', 'var(--color-fg)').text('Peso medio del mese (kg)');
-    tk.forEach((t) => { F.g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', yk(t)).attr('y2', yk(t)).style('stroke', 'var(--cds-chart-grid)'); F.g.append('text').attr('x', -8).attr('y', yk(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(SR.f0(t)); });
+    tk.forEach((t) => { F.g.append('line').attr('x1', 0).attr('x2', F.iw).attr('y1', yk(t)).attr('y2', yk(t)).attr('stroke-dasharray', '4 4').style('stroke', F.riga); F.g.append('text').attr('x', -8).attr('y', yk(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(SR.f0(t)); });
     const cx = (r) => x(r.mese) + x.bandwidth() / 2;
     const ob = pesoOb();
     if (ob != null && yk0.domain()[0] <= ob) F.g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', F.iw).attr('y1', yk(ob)).attr('y2', yk(ob));
-    F.g.append('path').datum(mesi).attr('fill', 'none').style('stroke', dash.colors[1]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
-      .attr('d', d3.line().defined((r) => r.kg != null).x(cx).y((r) => yk(r.kg)));
+    SR.curva(F, mesi, cx, (r) => yk(r.kg), dash.colors[1], {def: (r) => r.kg != null, alto: hTop + gap});
     const punti = F.g.append('g').selectAll('circle').data(conKg).join('circle').attr('cx', cx).attr('cy', (r) => yk(r.kg)).attr('r', 3.5)
       .style('fill', dash.colors[1]).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
     // anni sotto

@@ -280,7 +280,8 @@
         vo2max_orologio: mVo2 ? +mVo2.vo2max_orologio : null,
         mezza_txt: tempoTxt(tm), mezza_passo: passoTxt(tm / (MEZZA / 1000)), maratona_txt: tempoTxt(tM), maratona_passo: passoTxt(tM / (MEZZA / 500)),
         vo2max_obiettivo: r1(vo2Di(MEZZA / tOb) / pctDi(tOb)), manca: r1(Math.max(0, vo2Di(MEZZA / tOb) / pctDi(tOb) - vdot)),
-        mezza_migliore_data: mm ? mm.data : null, mezza_migliore_passo: mm ? passoTxt(mm.minuti / mm.km) : null, vo2max_mezza_migliore: mm ? r1(vdotCorsa(mm)) : null
+        mezza_migliore_data: mm ? mm.data : null, mezza_migliore_passo: mm ? passoTxt(mm.minuti / mm.km) : null, vo2max_mezza_migliore: mm ? r1(vdotCorsa(mm)) : null,
+        storia: d3.range(51, -1, -1).map((i) => { const data = iso(d3.utcDay.offset(oggi(), -7 * i)), v = vdotAl(data); return v == null ? null : {data, vo2max: v, mezza: tempoPer(v, MEZZA)}; }).filter(Boolean)
       }];
     }
   });
@@ -447,6 +448,14 @@
         return o;
       });
     }
+  });
+
+  dash.calc('calendario', {
+    inputs: ['attivita'],
+    title: 'Calendario delle attività',
+    description: 'Minuti in movimento per giorno, tutti gli sport, con il dettaglio di ogni attività.',
+    fn: (attivita) => d3.groups(attivita, (r) => r.data).map(([data, v]) => ({data, min: Math.round(d3.sum(v, (r) => +r.minuti)),
+      voci: v.map((r) => ({nome: {corsa: 'Corsa', bici: 'Bici', nuoto: 'Nuoto'}[SPORT(r.sport)] || NOMI_ALTRO[r.sport] || r.nome || 'Allenamento', min: Math.round(+r.minuti), km: r1(+r.km || 0)}))}))
   });
 
   const zonaDi = (bpm, max) => 1 + [0.6, 0.7, 0.8, 0.9].filter((p) => (bpm + 2.5) / max >= p).length;
