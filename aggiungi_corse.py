@@ -5,6 +5,7 @@ Un'attivita' gia' presente (stesso giorno e stessa distanza) viene saltata.
 Le funzioni si possono anche importare (le usa sincronizza_garmin.py)."""
 import gzip, io, json, os, sys
 from collections import defaultdict
+from datetime import timedelta, timezone
 import fitparse, gpxpy
 
 SPORT = {"running": "Run", "cycling": "Ride", "swimming": "Swim", "walking": "Walk", "hiking": "Hike"}
@@ -18,6 +19,13 @@ def fasce_battito(pts):
         if 0 < dt <= PAUSA_MAX and 60 <= hr <= 230:
             fasce[hr // 5 * 5] += dt / 60
     return fasce
+
+
+def fine_utc(inizio, minuti):
+    """Quando e' finita l'attivita', in UTC (serve per le ore dall'ultima corsa)."""
+    if inizio.tzinfo:
+        inizio = inizio.astimezone(timezone.utc)
+    return (inizio + timedelta(minutes=minuti or 0)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def da_fit(raw):
@@ -36,6 +44,7 @@ def da_fit(raw):
         "fc_max": float(s["max_heart_rate"]) if s.get("max_heart_rate") else None,
         "dislivello_m": round(s.get("total_ascent") or 0),
         "cadenza_spm": round(cad * 2) if cad and sport == "Run" else None,  # FIT: per piede
+        "fine": fine_utc(s["start_time"], (s.get("total_elapsed_time") or 0) / 60),  # nei FIT l'ora e' UTC
     }, pts
 
 
@@ -59,7 +68,7 @@ def da_gpx(raw):
         "km": round(g.length_2d() / 1000, 2), "minuti": round(mov.moving_time / 60, 1),
         "minuti_totali": round((fine - inizio).total_seconds() / 60, 1),
         "fc_media": round(sum(hrs) / len(hrs)) if hrs else None, "fc_max": max(hrs) if hrs else None,
-        "dislivello_m": round(salita), "cadenza_spm": None,
+        "dislivello_m": round(salita), "cadenza_spm": None, "fine": fine_utc(fine, 0),
     }, pts
 
 

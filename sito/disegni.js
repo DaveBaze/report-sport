@@ -68,6 +68,7 @@
   dash.draw('w', cella('settimana_kpi'));
   dash.draw('dp', cella('dal_piano'));
   dash.draw('cs', cella('cuore_sintesi'));
+  dash.draw('sp', cella('settimana_piano'));
   dash.draw('rc', cella('recupero'));
 
   // colori fissi per sport, presi dalla palette della dashboard
@@ -92,7 +93,7 @@
   }));
 
   // zone cardio in minuti o in km
-  SR.zoneIn = 'min';
+  SR.zoneIn = 'km';
   document.querySelectorAll('[data-zone-in]').forEach((b) => b.addEventListener('click', () => {
     SR.zoneIn = b.dataset.zoneIn;
     document.querySelectorAll('[data-zone-in]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -121,6 +122,11 @@
           .attr('rx', i === serie.length - 1 || !serie.slice(i + 1).some((t) => r[t.k]) ? Math.min(3, x.bandwidth() / 2) : 0).style('fill', s.c);
         base = top;
       });
+    });
+    // totale sopra ogni barra, finché ci sta
+    if (o.tot && x.step() >= 17) righe.forEach((r) => {
+      const v = o.tot(r); if (!v) return;
+      F.g.append('text').attr('x', x(r.settimana) + x.bandwidth() / 2).attr('y', y(tot(r)) - 4).attr('text-anchor', 'middle').text(x.step() >= 30 ? o.fmtTot(v) : SR.f0(v));
     });
     const passo = Math.ceil(righe.length / Math.max(1, Math.floor(F.iw / 48)));
     righe.forEach((r, i) => { if ((righe.length - 1 - i) % passo === 0) F.g.append('text').attr('x', x(r.settimana) + x.bandwidth() / 2).attr('y', F.ih + 17).attr('text-anchor', 'middle').text(etichettaSett(r.settimana)); });
@@ -156,8 +162,10 @@
   dash.draw('ch-zone', (el) => {
     const st = SR.pronto(el, ['zone', 'zone_limiti']); if (!st) return;
     const lim = st[1].data, inKm = SR.zoneIn === 'km', p = inKm ? 'k' : 'z';
-    SR.pila(el, st[0].data.slice(-SR.finestra), [1, 2, 3, 4, 5].map((z, i) => ({k: p + z, n: 'Z' + z + (lim[i] ? ' ' + lim[i].nome : ''), c: COL_ZONE[i]})),
-      {label: (inKm ? 'Km' : 'Minuti') + ' nelle zone cardio a settimana', fmt: (v, r) => { const t = d3.sum([1, 2, 3, 4, 5], (z) => r[p + z]); return (t ? Math.round(v / t * 100) : 0) + '% · ' + (inKm ? SR.f1(v) + ' km' : v + ' min'); }});
+    const righe = st[0].data.slice(-SR.finestra), serie = [1, 2, 3, 4, 5].map((z, i) => ({k: p + z, n: 'Z' + z + (lim[i] ? ' ' + lim[i].nome : ''), c: COL_ZONE[i]}));
+    if (righe.some((r) => r[p + 0])) serie.push({k: p + 0, n: 'Senza battito', c: 'var(--cds-chart-reference)'});
+    SR.pila(el, righe, serie, {label: (inKm ? 'Km' : 'Minuti') + ' nelle zone cardio a settimana', tot: (r) => (inKm ? r.km : r.min), fmtTot: inKm ? SR.f1 : SR.f0,
+      fmt: (v, r, s) => { const t = d3.sum([1, 2, 3, 4, 5], (z) => r[p + z]), q = inKm ? SR.f1(v) + ' km' : v + ' min'; return s.k === p + 0 ? q : (t ? Math.round(v / t * 100) : 0) + '% · ' + q; }});
   });
 
   dash.draw('ch-giorni', (el) => {

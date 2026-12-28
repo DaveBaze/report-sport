@@ -6,11 +6,11 @@ Variabili d'ambiente (GitHub Secrets):
   SITE_PASSWORD    la password del sito (la stessa usata con cripta.py)
 Opzionale: GIORNI (quanti giorni guardare indietro, predefinito 14)."""
 import io, json, os, sys, urllib.error, urllib.parse, urllib.request, zipfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
-from aggiungi_corse import aggiungi  # noqa: E402
+from aggiungi_corse import aggiungi, fine_utc  # noqa: E402
 import cripta  # noqa: E402
 
 BASE = "https://personal.connectapi.garmin.com"
@@ -38,6 +38,22 @@ def garmin(metodo, percorso, intestazioni, params=None):
 def token_garmin(chiave):
     return garmin("POST", "/personalapitoken-service/personal-api/personal-api-key/token",
                   {"Accept": "*/*", "Authorization": "ApiKey " + chiave}).decode().strip()
+
+
+def completa_orari(elenco, righe):
+    """Aggiunge l'ora di fine alle attivita' salvate prima che la registrassimo. Ritorna quante ne ha completate."""
+    per_id, n = {r["id"]: r for r in righe}, 0
+    for a in elenco:
+        r = per_id.get("garmin-" + str(a.get("activityId")))
+        if not r or r.get("fine"):
+            continue
+        try:
+            inizio = datetime.strptime(str(a.get("startTimeGMT"))[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            continue
+        r["fine"] = fine_utc(inizio, r.get("minuti_totali"))
+        n += 1
+    return n
 
 
 def main():
@@ -91,9 +107,11 @@ def main():
                 print("aggiunta:", riga["data"], riga["sport"], riga["km"], "km")
             break
 
+    orari = completa_orari(elenco, att["rows"])
     print(f"Attivita' trovate su Garmin dal {da}: {len(elenco)}")
     print(f"NUOVE: {nuove}")
-    if nuove or gia != set(dati.get("scaricate", [])):
+    print(f"Orari completati: {orari}")
+    if nuove or orari or gia != set(dati.get("scaricate", [])):
         cripta.salva({**dati, "attivita": att["rows"], "battiti": bat["rows"], "scaricate": sorted(gia)}, password)  # tiene anche peso e altro
         print("Dati criptati aggiornati.")
 

@@ -447,21 +447,26 @@
   dash.calc('zone', {
     inputs: ['battiti', 'stima', 'attivita'],
     title: 'Minuti e km nelle zone cardio per settimana',
-    description: 'Solo corsa: minuti delle corse con cardio, divisi in 5 zone in base alla percentuale del battito massimo: Z1 sotto il 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 dal 90%. I km di ogni corsa sono divisi in proporzione al tempo in ogni zona.',
+    description: 'Solo corsa: minuti delle corse con cardio, divisi in 5 zone in base alla percentuale del battito massimo: Z1 sotto il 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 dal 90%. I km di ogni corsa sono divisi in proporzione al tempo in ogni zona; z0 e k0 sono le corse senza battito.',
     fn: (battiti, stima, attivita) => {
       if (!stima.length) return [];
       const max = stima[0].fc_max;
       battiti = battiti.filter((r) => r.sport === 'Run');
       const per = d3.group(battiti, (r) => iso(lunedi(pd(r.data))));
       const km = new Map(attivita.map((r) => [r.id, +r.km])), minuti = d3.rollup(battiti, (v) => d3.sum(v, (r) => +r.minuti), (r) => r.id);
+      const senza = d3.group(attivita.filter((r) => isRun(r) && !minuti.has(r.id)), (r) => iso(lunedi(pd(r.data))));
       const inizio = battiti.length ? lunedi(pd(d3.min(battiti, (r) => r.data))) : lunedi(oggi());
       return d3.utcMonday.range(inizio, d3.utcDay.offset(lunedi(oggi()), 1)).map((w) => {
-        const k = iso(w), o = {settimana: k, z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, k1: 0, k2: 0, k3: 0, k4: 0, k5: 0};
+        const k = iso(w), o = {settimana: k, z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, z0: 0, k0: 0, k1: 0, k2: 0, k3: 0, k4: 0, k5: 0};
         for (const r of per.get(k) || []) {
           const z = zonaDi(+r.bpm, max);
           o['z' + z] += +r.minuti; o['k' + z] += (km.get(r.id) || 0) * r.minuti / minuti.get(r.id);
         }
         for (let z = 1; z <= 5; z++) { o['z' + z] = Math.round(o['z' + z]); o['k' + z] = r1(o['k' + z]); }
+        for (const r of senza.get(k) || []) { o.z0 += +r.minuti; o.k0 += +r.km; }
+        // totale vero della settimana, prima di arrotondare le zone
+        o.km = r1(d3.sum(attivita.filter((r) => isRun(r) && iso(lunedi(pd(r.data))) === k), (r) => +r.km));
+        o.z0 = Math.round(o.z0); o.k0 = r1(o.k0); o.min = d3.sum([0, 1, 2, 3, 4, 5], (z) => o['z' + z]);
         return o;
       });
     }
@@ -550,6 +555,26 @@
       const pronto = new Date(pd(u.data).getTime() + Math.ceil(ore / 24) * 864e5);
       return [{data: u.data, km: u.km, trimp: Math.round(trimp(u, rip, max)), ore, pronto: d3.timeFormat('%Y-%m-%d')(pronto),
         stato: pronto <= oggi() ? 'recuperato, puoi correre forte' : 'ancora in recupero: oggi solo corsa facile o riposo'}];
+    }
+  });
+
+  dash.calc('settimana_piano', {
+    inputs: ['piano', 'attivita', 'recupero'],
+    title: 'La settimana in breve',
+    description: 'Tipo di settimana (chill, carico, scarico, gara) dalla fase del piano, km e corse previsti e fatti, tempo passato dall\'ultima corsa.',
+    fn: (piano, attivita, rec) => {
+      const p = piano.find((x) => x.stato === 'ora'), u = attivita.filter(isRun).sort((a, b) => d3.ascending(a.data + (a.fine || ''), b.data + (b.fine || ''))).pop();
+      const it = (x) => String(r1(x)).replace('.', ',');
+      const tipo = !p ? null : p.fase === 'Gara' ? 'gara' : /Scarico|Riduzione/.test(p.fase) ? 'scarico' : p.fase === 'Ripartenza' ? 'chill' : 'carico';
+      const o = {tipo, tipo_txt: tipo ? {gara: 'Settimana di gara', scarico: 'Settimana di scarico', chill: 'Settimana chill', carico: 'Settimana di carico'}[tipo] : 'Fuori dal piano',
+        km: p ? it(p.fatto) + ' / ' + p.km : '—', corse: p ? p.corse_fatte + ' / ' + p.uscite : '—', ultima: '—', ultima_nota: ''};
+      if (u) {
+        // con l'orario conta le ore; senza, solo i giorni
+        const ore = u.fine ? Math.max(0, Math.floor((Date.now() - new Date(u.fine)) / 36e5)) : null, giorni = giorniTra(u.data, iso(oggi()));
+        o.ultima = ore != null && ore < 96 ? ore + ' h' : giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : giorni + ' giorni';
+        o.ultima_nota = rec.length ? 'recupero: circa ' + rec[0].ore + ' h' : '';
+      }
+      return [o];
     }
   });
 
