@@ -327,13 +327,13 @@
   ];
 
   // Il piano si adatta a quello che corri davvero. Dopo almeno 2 settimane guarda le ultime 3, fatti / previsti:
-  // entro il 10% non cambia; sotto, riduce (mai oltre il 40%); sopra, alza della metà dello scarto (al massimo 10%), ma non se hai esagerato (oltre il 30%).
+  // entro il 10% non cambia; sotto, riduce (mai oltre il 40%); sopra, alza della metà dello scarto (al massimo 10%), ma non se hai esagerato (oltre il 30%, in media o nell'ultima settimana).
   // La correzione svanisce in 6 settimane, e nessuna settimana supera la più alta delle 3 prima di oltre il 10% (o 2 km).
   const kmPiano = (i, reali, simulati) => {
     const [fase, km] = PIANO[i], n = Math.min(i, reali.length);
     if (n < 2 || fase === 'Gara') return km;
     const da = Math.max(0, n - 3), quota = d3.sum(reali.slice(da, n)) / d3.sum(PIANO.slice(da, n), (x) => x[1]);
-    const f = Math.abs(quota - 1) <= 0.1 || quota > 1.3 ? 1 : quota > 1 ? Math.min(1.1, 1 + (quota - 1) / 2) : Math.max(0.6, quota);
+    const f = Math.abs(quota - 1) <= 0.1 || quota > 1.3 || (quota > 1 && reali[n - 1] > 1.3 * PIANO[n - 1][1]) ? 1 : quota > 1 ? Math.min(1.1, 1 + (quota - 1) / 2) : Math.max(0.6, quota);
     let v = km * (1 + (f - 1) * Math.max(0, 1 - (i - n) / 6));
     if (fase === 'Riduzione') v = Math.min(v, km);
     const base = Math.max(8, d3.max(simulati.slice(Math.max(0, i - 3), i)));
@@ -352,18 +352,24 @@
       const fatti = new Map(settimane.map((w) => [w.settimana, w])), ora = iso(lunedi(oggi()));
       const date = PIANO.map((_, i) => iso(d3.utcDay.offset(pd(INIZIO_PIANO), 7 * i)));
       const reali = date.filter((s) => s < ora).map((s) => fatti.get(s)?.km ?? 0), iOra = date.indexOf(ora);
-      const corrente = iOra >= 0 ? fatti.get(ora)?.km ?? 0 : 0, simulati = [];
+      const corrente = iOra >= 0 ? fatti.get(ora)?.km ?? 0 : 0, simulati = [], simulati_prev = [];
       return PIANO.map(([fase, base, uscite, lungo, chiave], i) => {
         const s = date[i], stato = s < ora ? 'passata' : s === ora ? 'ora' : 'futura', w = fatti.get(s);
         // per le settimane future conta anche quella in corso: almeno i km previsti, o di più se li hai già superati
         const noti = stato === 'futura' && iOra >= 0 ? [...reali, Math.max(corrente, simulati[iOra])] : reali.slice(0, i);
         const km = kmPiano(i, noti, simulati), fatto = stato === 'futura' ? null : w ? w.km : 0;
+        simulati_prev.push(km);
         simulati.push(stato === 'passata' ? fatto : stato === 'ora' ? Math.max(corrente, km) : km);
         const q = fatto == null ? null : fatto / km;
         const pct = q == null ? 0 : Math.round((q - 1) * 100), z = fatto ? forte.get(s) : null;
         const tipo = q == null ? null : q > 1.15 ? 'piu' : q >= 0.9 ? 'ok' : stato === 'ora' ? 'corso' : 'meno';
         const esito = q == null ? null : [tipo === 'ok' ? 'km giusti' : tipo === 'corso' ? 'in corso' : (pct > 0 ? '+' : '−') + Math.abs(pct) + '% km', ...(z > 40 ? ['troppo intensa'] : [])].join(', ');
         const esito_tipo = tipo === 'ok' && z > 40 ? 'intensa' : tipo;
+        // seduta di qualità solo se le ultime settimane la reggono: altrimenti questa settimana si corre facile
+        const ultime = date.slice(Math.max(0, i - 2), i), forti = stato === 'ora' ? quotaForte(zone.filter((x) => ultime.includes(x.settimana))) : null;
+        const qualita = !/^(Ripartenza|Scarico$|Gara)/.test(fase), scorsa = stato === 'ora' && i ? reali[i - 1] / simulati_prev[i - 1] : null;
+        const perche = !qualita || stato !== 'ora' ? null : scorsa > 1.3 ? 'la scorsa settimana hai corso molto più del previsto' : scorsa < 0.6 ? 'la scorsa settimana hai corso poco' : forti > 40 ? 'le ultime settimane sono state troppo intense' : null;
+        if (perche) chiave = 'Solo corse facili: ' + perche;
         return {n: i + 1, settimana: s, fase, km, km_base: base, uscite, lungo: fase === 'Gara' ? lungo : Math.round(lungo * km / base), chiave,
           fatto, corse_fatte: fatto == null ? null : w ? w.uscite : 0, forte_pct: z, esito, esito_tipo, stato};
       });
@@ -559,14 +565,17 @@
   });
 
   dash.calc('settimana_piano', {
-    inputs: ['piano', 'attivita', 'recupero'],
+    inputs: ['piano', 'attivita', 'recupero', 'settimane'],
     title: 'La settimana in breve',
-    description: 'Tipo di settimana (chill, carico, scarico, gara) dalla fase del piano, km e corse previsti e fatti, tempo passato dall\'ultima corsa.',
-    fn: (piano, attivita, rec) => {
+    description: 'Tipo di settimana (carico, mantenimento, scarico) dai km di questa settimana, previsti o già superati, rispetto a quelli corsi davvero nella precedente; km e corse previsti e fatti, tempo passato dall\'ultima corsa.',
+    fn: (piano, attivita, rec, settimane) => {
       const p = piano.find((x) => x.stato === 'ora'), u = attivita.filter(isRun).sort((a, b) => d3.ascending(a.data + (a.fine || ''), b.data + (b.fine || ''))).pop();
       const it = (x) => String(r1(x)).replace('.', ',');
-      const tipo = !p ? null : p.fase === 'Gara' ? 'gara' : /Scarico|Riduzione/.test(p.fase) ? 'scarico' : p.fase === 'Ripartenza' ? 'chill' : 'carico';
-      const o = {tipo, tipo_txt: tipo ? {gara: 'Settimana di gara', scarico: 'Settimana di scarico', chill: 'Settimana chill', carico: 'Settimana di carico'}[tipo] : 'Fuori dal piano',
+      const scorsa = settimane.length > 1 ? settimane[settimane.length - 2].km : 0, km = p ? Math.max(p.km, p.fatto) : 0, q = scorsa ? km / scorsa : null;
+      const tipo = !p ? null : p.fase === 'Gara' ? 'gara' : q == null ? 'ripresa' : q > 1.02 ? 'carico' : q < 0.88 ? 'scarico' : 'mantenimento';
+      const nota = !tipo || tipo === 'gara' ? '' : tipo === 'ripresa' ? 'La settimana scorsa non hai corso: riparti con calma.'
+        : (p.fatto > p.km ? `Già ${it(p.fatto)} km` : `${p.km} km`) + ` contro i ${it(scorsa)} corsi la settimana scorsa: ` + {carico: km > 1.3 * d3.max(settimane.slice(-4, -1), (w) => w.km) ? 'è un salto grande, tienili facili.' : 'aumenti.', mantenimento: 'consolidi.', scarico: 'recuperi.'}[tipo];
+      const o = {tipo, nota, tipo_txt: tipo ? {gara: 'Settimana di gara', scarico: 'Settimana di scarico', mantenimento: 'Settimana di mantenimento', ripresa: 'Settimana di ripresa', carico: 'Settimana di carico'}[tipo] : 'Fuori dal piano',
         km: p ? it(p.fatto) + ' / ' + p.km : '—', corse: p ? p.corse_fatte + ' / ' + p.uscite : '—', ultima: '—', ultima_nota: ''};
       if (u) {
         // con l'orario conta le ore; senza, solo i giorni

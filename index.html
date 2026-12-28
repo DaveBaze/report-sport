@@ -29,7 +29,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 .sr-esci{width:auto;padding:0 12px;font-size:13px}
 .sr-coppia{align-items:stretch}.sr-coppia>.sr-card{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:var(--cds-gap-sm)}
 .sr-coppia .sr-head-t{align-self:start}
-.sr-sett{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--cds-gap-sm);align-self:start}.sr-sett>div{display:flex;flex-direction:column;gap:2px}.sr-sett b{font-family:var(--font-anthropic-serif);font-weight:700;font-size:1.45em;line-height:1.15;white-space:nowrap}
+.sr-sett{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--cds-gap-sm);align-self:start}.sr-sett>p{grid-column:1/-1}.sr-sett>div{display:flex;flex-direction:column;gap:2px}.sr-sett b{font-family:var(--font-anthropic-serif);font-weight:700;font-size:1.45em;line-height:1.15;white-space:nowrap}
 .sr-legend.mini{gap:4px 10px;align-self:start}.sr-legend.mini i{width:8px;height:8px;margin-right:4px}
 @media (max-width:720px){#piano-segnali{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #piano-segnali .v{color:var(--color-fg)}#piano-segnali [data-livello="ok"] .v{color:var(--color-ok)}#piano-segnali [data-livello="warn"] .v{color:var(--color-warn)}#piano-segnali [data-livello="bad"] .v{color:var(--color-bad)}
@@ -239,6 +239,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
             <div><b><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="km" data-row="0">—</span></b><span class="sr-cap">km fatti / previsti</span></div>
             <div><b><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="corse" data-row="0">—</span></b><span class="sr-cap">corse fatte / previste</span></div>
             <div><b><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="ultima" data-row="0">—</span></b><span class="sr-cap">dall'ultima corsa<br><span data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="ultima_nota" data-row="0">—</span></span></div>
+            <p class="sr-cap" data-draw="sp" data-fmt="txt" data-source="settimana_piano" data-field="nota" data-row="0">—</p>
           </div>
           <div class="sr-chart short dash-skeleton" data-draw="ch-giorni" data-source="giorni"></div>
           <p class="sr-cap sr-legend mini"><span>Km al giorno per zona:</span><span><i style="background:#4a8cff"></i>Z1</span><span><i style="background:#3ddc97"></i>Z2</span><span><i style="background:#ecd94f"></i>Z3</span><span><i style="background:#ff9a3d"></i>Z4</span><span><i style="background:#ff4f6d"></i>Z5</span></p>
@@ -396,7 +397,7 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
             <tbody data-draw="t-piano"></tbody>
           </table>
         </div>
-        <div class="sr-head"><p class="sr-cap">I km si adattano a quelli che corri davvero nelle ultime 3 settimane; tra parentesi il piano iniziale, quando cambia.</p>
+        <div class="sr-head"><p class="sr-cap">I km si adattano a quelli che corri davvero nelle ultime 3 settimane, e la seduta chiave salta se hai corso troppo, troppo poco o troppo forte; tra parentesi il piano iniziale, quando cambia.</p>
           <button type="button" class="sr-chip" id="piano-tutto">Mostra tutte le 21 settimane</button></div>
       </div>
       <div class="sr-grid2">
@@ -584,10 +585,10 @@ body{background:radial-gradient(1200px 500px at 50% -200px,#13213a 0,transparent
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js?v=20261228b"></script>
-<script src="sito/calcoli.js?v=20261228b"></script>
-<script src="sito/disegni.js?v=20261228b"></script>
-<script src="sito/misure.js?v=20261228b"></script>
-<script src="sito/sblocca.js?v=20261228b"></script>
+<script src="sito/motore.js?v=20261228d"></script>
+<script src="sito/calcoli.js?v=20261228d"></script>
+<script src="sito/disegni.js?v=20261228d"></script>
+<script src="sito/misure.js?v=20261228d"></script>
+<script src="sito/sblocca.js?v=20261228d"></script>
 </body>
 </html>
