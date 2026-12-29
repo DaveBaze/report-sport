@@ -242,6 +242,7 @@ html,body{margin:0;background:var(--color-bg)}
         </div>
       </div>
       <div class="sr-stats" id="kpi">
+        <div class="sr-stat" id="kpi-sport" data-embeddable><span class="sr-cap">Tutto lo sport, questa settimana</span><span class="v" data-draw="w" data-fmt="txt" data-source="settimana_kpi" data-field="tempo_tutti_txt" data-row="0">—</span><span class="sr-cap" data-draw="w" data-fmt="txt" data-source="settimana_kpi" data-field="sport_txt" data-row="0">—</span><div class="sr-spark" data-draw="spark" data-k="sport"></div></div>
         <div class="sr-stat corsa" id="kpi-mezza" data-embeddable><span class="sr-cap">Mezza maratona stimata oggi</span><span class="v" data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_txt" data-row="0">—</span><span class="sr-cap"><span data-draw="s" data-fmt="txt" data-source="stima" data-field="mezza_passo" data-row="0">—</span>/km · obiettivo <span data-draw="obiettivo" data-cosa="tempo">—</span></span><div class="sr-spark" data-draw="spark" data-k="mezza"></div></div>
         <div class="sr-stat corsa" id="kpi-vo2" data-embeddable><span class="sr-cap">VO2max stimato</span><span class="v" data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max" data-row="0">—</span><span class="sr-cap">Per l'obiettivo serve <span data-draw="s" data-fmt="n1" data-source="stima" data-field="vo2max_obiettivo" data-row="0">—</span></span><div class="sr-spark" data-draw="spark" data-k="vo2"></div></div>
         <div class="sr-stat corsa" id="kpi-cuore" data-embeddable><span class="sr-cap">Efficienza del cuore, ultime 4 corse</span><span class="v" data-draw="c" data-fmt="n2" data-source="cuore" data-field="ora_ef" data-row="0">—</span><span class="sr-cap">Il tuo massimo <span data-draw="c" data-fmt="n2" data-source="cuore" data-field="top_ef" data-row="0">—</span></span><div class="sr-spark" data-draw="spark" data-k="cuore"></div></div>
@@ -277,10 +278,10 @@ html,body{margin:0;background:var(--color-bg)}
         </div>
         <div class="sr-card" id="zone-card" data-embeddable>
           <div class="sr-head">
-            <div class="sr-head-t"><h2>Zone cardio a settimana</h2><span class="sr-tag corsa">corsa</span></div>
-            <div class="sr-chips"><div class="sr-seg" role="group" aria-label="Unità">
-              <button type="button" data-zone-in="min" aria-pressed="false">Min</button>
-              <button type="button" data-zone-in="km" aria-pressed="true">Km</button>
+            <div class="sr-head-t"><h2>Zone cardio a settimana</h2></div>
+            <div class="sr-chips"><div class="sr-seg" role="group" aria-label="Cosa contare nelle zone">
+              <button type="button" data-zone-in="min" aria-pressed="true">Tutti gli sport</button>
+              <button type="button" data-zone-in="km" aria-pressed="false">Solo corsa, km</button>
             </div>
             <div class="sr-seg sr-finestra" role="group" aria-label="Settimane da vedere">
               <button type="button" data-finestra="12" aria-pressed="true">12 sett.</button>
@@ -290,7 +291,7 @@ html,body{margin:0;background:var(--color-bg)}
           </div>
           <div class="sr-legend" data-draw="legenda-zone" data-source="zone_limiti"></div>
           <div class="sr-chart short dash-skeleton" data-draw="ch-zone" data-source="zone"></div>
-          <p class="sr-cap">Altezza: <span id="zone-nota">km, divisi in base al tempo in ogni zona</span>. Il fondo va fatto in Z2–Z3; Z4 e Z5 sono le sedute di qualità.</p>
+          <p class="sr-cap">Altezza: <span id="zone-nota">tempo di tutti gli sport</span>. Il fondo va fatto in Z2–Z3; Z4 e Z5 sono le sedute di qualità.</p>
         </div>
       </div>
 
@@ -416,7 +417,7 @@ html,body{margin:0;background:var(--color-bg)}
         <div class="sr-head">
           <div class="sr-now">
             <span class="sr-cap">Questa settimana, dal <span data-draw="g" data-fmt="data" data-source="piano_info" data-field="ora_settimana" data-row="0">—</span> · fatti <b data-draw="g" data-fmt="n1" data-source="piano_info" data-field="ora_fatto" data-row="0">—</b> km in <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_corse" data-row="0">—</b> corse</span>
-            <p class="sr-lead"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_km" data-row="0">—</b> km in <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_uscite" data-row="0">—</b> uscite, la più lunga di <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_lungo" data-row="0">—</b> km. <span data-draw="g" data-fmt="txt" data-source="piano_info" data-field="ora_chiave" data-row="0">—</span>.</p>
+            <p class="sr-lead"><b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_km" data-row="0">—</b> km in <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_uscite" data-row="0">—</b> corse, la più lunga di <b data-draw="g" data-fmt="n0" data-source="piano_info" data-field="ora_lungo" data-row="0">—</b> km. <span data-draw="g" data-fmt="txt" data-source="piano_info" data-field="ora_chiave" data-row="0">—</span>.</p>
             <p class="sr-cap" data-draw="g" data-fmt="txt" data-source="piano_info" data-field="lettura" data-row="0">—</p>
           </div>
           <div class="sr-chips"><span class="sr-pill"><span class="sr-dot" data-draw="piano-dot" data-stato="livello"></span><b data-draw="g" data-fmt="txt" data-source="piano_info" data-field="verdetto" data-row="0">—</b></span>
@@ -433,7 +434,7 @@ html,body{margin:0;background:var(--color-bg)}
         <details><summary>Settimane in tabella</summary>
         <div class="sr-tw">
           <table data-source="piano" data-row-key="settimana">
-            <thead><tr><th data-field="n">#</th><th data-field="settimana">Dal</th><th data-field="fase">Fase</th><th class="n" data-field="km">Km</th><th class="n" data-field="uscite">Uscite</th><th class="n" data-field="lungo">Lungo</th><th data-field="chiave">Seduta chiave</th><th class="n" data-field="fatto">Fatti</th><th data-field="esito">Esito</th></tr></thead>
+            <thead><tr><th data-field="n">#</th><th data-field="settimana">Dal</th><th data-field="fase">Fase</th><th class="n" data-field="km">Km</th><th class="n" data-field="uscite">Corse</th><th class="n" data-field="lungo">Lungo</th><th data-field="chiave">Seduta chiave</th><th class="n" data-field="fatto">Fatti</th><th data-field="esito">Esito</th></tr></thead>
             <tbody data-draw="t-piano"></tbody>
           </table>
         </div>
@@ -455,7 +456,8 @@ html,body{margin:0;background:var(--color-bg)}
         <div class="sr-card" id="regole-card">
           <h2>Le regole del piano</h2>
           <ul class="sr-steps">
-            <li>Circa l'80% del tempo al ritmo facile, sotto la Z4: devi poter parlare. Una sola seduta di qualità a settimana, due nelle ultime settimane.</li>
+            <li>Al massimo 3 uscite a settimana: il lungo, la seduta chiave e una corsa facile. Una bici, un nuoto o un'escursione di almeno 40 minuti vale come la corsa facile.</li>
+            <li>Circa l'80% del tempo al ritmo facile, sotto la Z4: devi poter parlare. Una sola seduta di qualità a settimana.</li>
             <li>Mai più del 10% di km in più rispetto alla settimana prima. Ogni quarta settimana si scarica.</li>
             <li>Settimane 8 e 16: test di 5 km e 10 km a tutta, che aggiornano stime e ritmi.</li>
             <li>Se un dolore peggiora correndo, o due corse di fila hanno il battito alto per la velocità, fai una settimana facile.</li>
@@ -626,11 +628,11 @@ html,body{margin:0;background:var(--color-bg)}
 
 </div>
 <script src="sito/d3.min.js"></script>
-<script src="sito/motore.js?v=20261229d"></script>
-<script src="sito/calcoli.js?v=20261229d"></script>
-<script src="sito/disegni.js?v=20261229d"></script>
-<script src="sito/apertura.js?v=20261229d"></script>
-<script src="sito/misure.js?v=20261229d"></script>
-<script src="sito/sblocca.js?v=20261229d"></script>
+<script src="sito/motore.js?v=20261230b"></script>
+<script src="sito/calcoli.js?v=20261230b"></script>
+<script src="sito/disegni.js?v=20261230b"></script>
+<script src="sito/apertura.js?v=20261230b"></script>
+<script src="sito/misure.js?v=20261230b"></script>
+<script src="sito/sblocca.js?v=20261230b"></script>
 </body>
 </html>

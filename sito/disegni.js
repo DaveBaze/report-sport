@@ -115,12 +115,12 @@
     dash.draw('ch-sport'); dash.draw('ch-zone');
   }));
 
-  // zone cardio in minuti o in km
-  SR.zoneIn = 'km';
+  // zone cardio: tutti gli sport in minuti, o solo corsa in km (km di bici e di corsa non si sommano)
+  SR.zoneIn = 'min';
   document.querySelectorAll('[data-zone-in]').forEach((b) => b.addEventListener('click', () => {
     SR.zoneIn = b.dataset.zoneIn;
     document.querySelectorAll('[data-zone-in]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    document.querySelectorAll('#zone-nota').forEach((x) => { x.textContent = SR.zoneIn === 'km' ? 'km, divisi in base al tempo in ogni zona' : 'minuti'; });
+    document.querySelectorAll('#zone-nota').forEach((x) => { x.textContent = SR.zoneIn === 'km' ? 'km di corsa, divisi in base al tempo in ogni zona' : 'tempo di tutti gli sport'; });
     dash.draw('ch-zone');
   }));
 
@@ -184,11 +184,11 @@
   });
 
   dash.draw('ch-zone', (el) => {
-    const st = SR.pronto(el, ['zone', 'zone_limiti']); if (!st) return;
+    const st = SR.pronto(el, [SR.zoneIn === 'km' ? 'zone' : 'zone_tutti', 'zone_limiti']); if (!st) return;
     const lim = st[1].data, inKm = SR.zoneIn === 'km', p = inKm ? 'k' : 'z';
     const righe = st[0].data.slice(-SR.finestra), serie = [1, 2, 3, 4, 5].map((z, i) => ({k: p + z, n: 'Z' + z + (lim[i] ? ' ' + lim[i].nome : ''), c: COL_ZONE[i]}));
     if (righe.some((r) => r[p + 0])) serie.push({k: p + 0, n: 'Senza battito', c: 'var(--cds-chart-reference)'});
-    SR.pila(el, righe, serie, {label: (inKm ? 'Km' : 'Minuti') + ' nelle zone cardio a settimana', tot: (r) => (inKm ? r.km : r.min), fmtTot: inKm ? SR.f1 : SR.f0,
+    SR.pila(el, righe, serie, {label: (inKm ? 'Km' : 'Minuti') + ' nelle zone cardio a settimana', tot: (r) => (inKm ? r.km : r.min), fmtTot: inKm ? SR.f1 : (v) => Math.floor(v / 60) + ':' + String(Math.round(v) % 60).padStart(2, '0'),
       fmt: (v, r, s) => { const t = d3.sum([1, 2, 3, 4, 5], (z) => r[p + z]), q = inKm ? SR.f1(v) + ' km' : v + ' min'; return s.k === p + 0 ? q : (t ? Math.round(v / t * 100) : 0) + '% · ' + q; }});
   });
 

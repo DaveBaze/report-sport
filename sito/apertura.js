@@ -41,19 +41,19 @@
         const [px] = d3.pointer(evt), r = d3.least(tutte, (p) => Math.abs(x(tx(p)) - px));
         punto.style('display', null).attr('cx', x(tx(r))).attr('cy', y(r.km));
         SR.mostra(el, F.tip, evt, 'Settimana dal ' + SR.dataTxt(r.settimana), r.tipo === 'fatta' ? [['Km corsi: ' + SR.f1(r.km), C.corsa], ['Corse: ' + r.uscite, C.viola]]
-          : [['Km previsti: ' + SR.f0(r.km), C.verde], ...(r.stato === 'ora' ? [['Già corsi: ' + SR.f1(r.fatto), C.corsa]] : []), [r.fase + ' · ' + r.uscite + ' uscite']]);
+          : [['Km previsti: ' + SR.f0(r.km), C.verde], ...(r.stato === 'ora' ? [['Già corsi: ' + SR.f1(r.fatto), C.corsa]] : []), [r.fase + ' · ' + r.uscite + ' corse' + (r.altro_sport ? ' + ' + r.altro_sport : '')]]);
       })
       .on('pointerleave', () => { punto.style('display', 'none'); F.tip.attr('hidden', true); });
   });
 
   // tre anelli: km, corse, parte facile
   dash.draw('ch-anelli', (el) => {
-    const st = SR.pronto(el, ['piano', 'zone']); if (!st) return;
+    const st = SR.pronto(el, ['piano', 'zone_tutti']); if (!st) return;
     const p = st[0].data.find((r) => r.stato === 'ora'), z = p && st[1].data.find((r) => r.settimana === p.settimana);
     if (!p) { el.replaceChildren(); return; }
     const tot = z ? z.z1 + z.z2 + z.z3 + z.z4 + z.z5 : 0, facile = tot ? (z.z1 + z.z2 + z.z3) / tot : null;
     const voci = [{n: 'Km', v: p.fatto / p.km, t: SR.f1(p.fatto) + ' / ' + p.km, c: C.corsa}, {n: 'Corse', v: p.corse_fatte / p.uscite, t: p.corse_fatte + ' / ' + p.uscite, c: C.viola},
-      {n: 'Facile', v: facile == null ? 0 : facile / 0.75, t: facile == null ? '—' : Math.round(facile * 100) + '% / 75%', c: C.verde}];
+      {n: 'Facile, tutti gli sport', v: facile == null ? 0 : facile / 0.75, t: facile == null ? '—' : Math.round(facile * 100) + '% / 75%', c: C.verde}];
     el.replaceChildren();
     const L = 190, svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${L} ${L}`).attr('width', L).attr('height', L).attr('role', 'img').attr('aria-label', voci.map((v) => v.n + ' ' + v.t).join(', '));
     const g = svg.append('g').attr('transform', `rotate(-90 ${L / 2} ${L / 2})`);
@@ -71,12 +71,13 @@
 
   // mini grafici nelle schede dei numeri
   const SPARK = {
+    sport: () => dash.data('sport_settimane').data.slice(-12).map((r) => r.totale_min),
     mezza: () => (uno('stima')?.storia || []).map((r) => -r.mezza), vo2: () => (uno('stima')?.storia || []).map((r) => r.vo2max),
     cuore: () => dash.data('cuore_corse').data.filter((r) => r.media4 != null).slice(-30).map((r) => r.media4),
     riposo: () => dash.data('misure').data.filter((m) => +m.fc_riposo).sort((a, b) => d3.ascending(a.data, b.data)).map((m) => +m.fc_riposo),
     peso: () => dash.data('peso_giorni').data.slice(-30).map((r) => r.media30)
   };
-  const COL = {mezza: C.corsa, vo2: C.viola, cuore: C.verde, riposo: '#ecd94f', peso: dash.colors[1]};
+  const COL = {sport: '#ff9a3d', mezza: C.corsa, vo2: C.viola, cuore: C.verde, riposo: '#ecd94f', peso: dash.colors[1]};
   dash.draw('spark', (el) => {
     const k = el.dataset.k, v = SPARK[k](); el.replaceChildren(); if (v.length < 2) return;
     const W = Math.max(80, el.clientWidth), H = 46, svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('aria-hidden', true).style('display', 'block');
@@ -137,7 +138,7 @@
       .on('pointermove', (evt) => {
         const i = Math.max(0, Math.min(v.length - 1, Math.floor(d3.pointer(evt)[0] / x.step()))), r = v[i], c = FASI[r.fase];
         col.forEach((g, j) => g.attr('opacity', j === i ? 1 : 0.4));
-        SR.mostra(el, F.tip, evt, 'Settimana ' + r.n + ' · dal ' + giorno(r.settimana), [['Previsti: ' + r.km + ' km', c], ...(r.fatto != null ? [['Corsi: ' + SR.f1(r.fatto) + ' km', c]] : []), ['Uscite: ' + r.uscite, c], ['Lungo: ' + SR.f1(r.lungo).replace(',0', '') + ' km', c], [r.fase + ' · ' + r.chiave]]);
+        SR.mostra(el, F.tip, evt, 'Settimana ' + r.n + ' · dal ' + giorno(r.settimana), [['Previsti: ' + r.km + ' km', c], ...(r.fatto != null ? [['Corsi: ' + SR.f1(r.fatto) + ' km', c]] : []), ['Corse: ' + r.uscite + (r.altro_sport ? ' + ' + r.altro_sport : ''), c], ['Lungo: ' + SR.f1(r.lungo).replace(',0', '') + ' km', c], [r.fase + ' · ' + r.chiave]]);
       })
       .on('pointerleave', () => { col.forEach((g) => g.attr('opacity', 1)); F.tip.attr('hidden', true); });
   });
